@@ -62,6 +62,7 @@ textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
   </div>
   <div class="f"><label for="rfq">RFQ text (optional)</label><textarea id="rfq" rows="9" placeholder="Paste the RFQ or the client's email here. Or leave this empty and attach the RFQ file (PDF or Word) to your message in Claude."></textarea>
     <p class="hintx">Attaching the file is better for long RFQs and tables. Do not include real patient data.</p></div>
+  <p class="hintx" id="amHint" hidden>Changing a signed SOW? The <a href="#" id="goAm">Amendment helper</a> is faster than starting from an RFQ.</p>
   <div class="f"><label for="nt">Anything else Claude should know (optional)</label><textarea id="nt" rows="3" placeholder="For example: notes from a call with the client, what the client already told us, deadlines."></textarea></div>
   <div class="chips"><label><input type="checkbox" id="sim" checked> Also list the 3 closest past proposals</label></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="build" type="button">Build my prompt for Claude</button><button class="btn ghost" id="clearRfq" type="button">Clear form</button><span class="status" id="msg" aria-live="polite"></span></div>
@@ -157,6 +158,8 @@ byId("clearRfq").onclick=()=>{if((byId("rfq").value.trim()||byId("nt").value.tri
   byId("cl").value="";byId("pt").value="";byId("rfq").value="";byId("nt").value="";byId("sim").checked=true;byId("prompt").textContent="";byId("outBox").hidden=true;byId("msg").textContent="Cleared.";byId("cl").focus()};
 byId("again").onclick=async()=>{const ok=await copyTxt(byId("prompt").textContent);byId("msg").textContent=ok?"Copied.":"Could not copy automatically."};
 byId("goSched").onclick=()=>{try{if(window.parent&&window.parent!==window&&typeof window.parent.openScheduleWithPrefill==="function"){window.parent.openScheduleWithPrefill({taskType:"Drafting"});return}}catch(e){}alert("Open the Proposal status & team schedule tool from the home page to add this proposal.")};
+byId("pt").onchange=()=>{byId("amHint").hidden=byId("pt").value.indexOf("Amendment")!==0};
+byId("goAm").onclick=(e)=>{e.preventDefault();try{if(window.parent&&window.parent!==window&&typeof window.parent.openTool==="function"){window.parent.openTool("tool-amendment-helper.html","Amendment helper");return}}catch(x){}location.href="tool-amendment-helper.html"};
 byId("copySample").onclick=async()=>{const ok=await copyTxt(byId("sampleLine").textContent);byId("msg2").textContent=ok?"Copied. Now open the SME intake and paste it in.":"Could not copy automatically. Select the line and copy it."};
 byId("goSme2").onclick=()=>byId("goSme").onclick();
 byId("goSme").onclick=()=>{try{if(window.parent&&window.parent!==window&&typeof window.parent.openTool==="function"){window.parent.openTool("tool-sme-intake.html","SME intake");return}}catch(e){}location.href="tool-sme-intake.html"};
