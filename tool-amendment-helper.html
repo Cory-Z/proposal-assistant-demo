@@ -1,0 +1,201 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Amendment helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: quick estimator &#x2014; header, one compact input card (study + groups + extras), live range table styled for email, copy bar */
+:root{
+  --bg:#F6FAFA; --surface:#ffffff; --fg:#16222B; --muted:#5A6872; --line:#DBE3E8; --chip:#E9F5F6;
+  --navy:#0C273A; --purple:#196972; --pink:#F4B782; --ok:#1f6b4a; --warn-bg:#fff4dc; --warn-ink:#7a5000;
+  --display:"Sora",ui-sans-serif,system-ui,sans-serif; --body:"Source Sans 3",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111C24;--surface:#1A2933;--fg:#EBF1F5;--muted:#A6B6C2;--line:#2D404D;--chip:#253947;--navy:#C6E1F5;--purple:#A4E7EF;--ok:#8fe0b6;--warn-bg:#3a2d10;--warn-ink:#f4cf7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111C24;--surface:#1A2933;--fg:#EBF1F5;--muted:#A6B6C2;--line:#2D404D;--chip:#253947;--navy:#C6E1F5;--purple:#A4E7EF;--ok:#8fe0b6;--warn-bg:#3a2d10;--warn-ink:#f4cf7a;color-scheme:dark}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-inline:16px;padding-block:22px 60px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:20px}
+h1,h2{font-family:var(--display);color:var(--navy);margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:clamp(1.5rem,3vw,2rem)} h2{font-size:1.1rem}
+header{display:grid;gap:6px;border-bottom:3px solid var(--pink);padding-bottom:14px}
+.logo{background:#fff;border-radius:8px;padding:7px 11px;line-height:0;justify-self:start}.logo img{height:32px;width:auto}
+.eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--purple)}
+.lede{margin:0;color:var(--muted);max-width:74ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.f{display:grid;gap:4px} .f label,.lab{font:500 .72rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+input,select{font:15px var(--body);padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+.gt{border-collapse:collapse;width:100%} .gt th{font:500 .68rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 6px}
+.gt td{padding:4px 6px;border-top:1px solid var(--line)} .tbl{overflow-x:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.88rem;cursor:pointer;background:var(--surface)}
+.chips input{width:auto}
+.chips label:has(input:checked){border-color:var(--purple);background:var(--chip);color:var(--purple);font-weight:600}
+.btn{font:600 .88rem var(--body);border:0;background:var(--purple);color:#fff;border-radius:999px;padding:7px 16px;cursor:pointer}
+.btn.ghost{background:none;color:var(--purple);border:1px solid var(--purple)} .x{background:none;border:0;color:var(--muted);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.out{background:#fff;border-radius:10px;border:1px solid var(--line);padding:16px;overflow-x:auto;color:#16222B}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.status{font-size:.88rem;color:var(--ok)} .note{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;font-size:.9rem}
+details summary{cursor:pointer;color:var(--purple);font-weight:600}
+.f textarea,textarea{font:15px var(--body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%;min-width:0;resize:vertical}
+.pre{white-space:pre-wrap;font:12.5px/1.45 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;max-height:340px;overflow:auto}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px} .steps li{padding-left:4px}
+.hintx{font-size:.86rem;color:var(--muted);margin:0}
+textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+</style>
+
+
+<div class="wrap">
+<header>
+  <div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCAzMDAgNjQiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQWNtZSBIRiBsb2dvIj48cmVjdCB4PSIyIiB5PSI4IiB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHJ4PSIxMiIgZmlsbD0iIzFGOEE5OSIvPjxwYXRoIGQ9Ik0xNCA0MiBMMjYgMTQgTDM4IDQyIE0xOSAzNCBIMzMiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48dGV4dCB4PSI2MiIgeT0iMzEiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMzI0QSI+QWNtZSBIRjwvdGV4dD48dGV4dCB4PSI2MyIgeT0iNTAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyIgbGV0dGVyLXNwYWNpbmc9IjIuMiIgZmlsbD0iIzFGOEE5OSI+SFVNQU4gRkFDVE9SUzwvdGV4dD48L3N2Zz4=" alt="Acme HF"></div>
+  <div class="eyebrow">Proposal tools &#xb7; Amendments</div>
+  <h1>Amendment helper</h1>
+  <p class="lede">Turn a signed Word SOW and a short list of what changed into a drafted amendment with the price difference. Claude does the work, so this page builds the request for you to paste into Claude. Nothing you type here is saved or sent anywhere. You can still draft an amendment the usual way (from the Draft proposal page); this is the faster route when you have the signed SOW file.</p>
+</header>
+
+<section class="card" aria-labelledby="h1s">
+  <h2 id="h1s">1. The signed SOW</h2>
+  <div class="grid">
+    <div class="f"><label for="cl">Client name (optional)</label><input id="cl" placeholder="Read from the SOW if blank"></div>
+    <div class="f"><label for="no">Amendment number</label><input id="no" type="number" min="1" value="1"></div>
+    <div class="f"><label for="od">Original SOW date (optional)</label><input id="od" placeholder="Read from the SOW if blank"></div>
+    <div class="f"><label for="ot">Signed total (optional)</label><input id="ot" placeholder="Only if the SOW total is not the signed total"></div>
+  </div>
+  <div class="f"><label for="fn">Where is the original SOW? (optional)</label><input id="fn" placeholder="Leave blank if you will attach the Word file to your message in Claude. Or type the file name."></div>
+  <p class="hintx">The helper needs the Word (.docx) version of the signed SOW. A PDF cannot be read reliably; Claude will tell you if that is all it has.</p>
+</section>
+
+<section class="card" aria-labelledby="h2s">
+  <h2 id="h2s">2. What changed</h2>
+  <p class="hintx">Add one card per change. You can mix types. Leave a box empty if you do not know it and Claude will ask or tell you what it assumed.</p>
+  <div id="changes" style="display:grid;gap:12px"></div>
+  <div class="chips" id="addbar">
+    <button class="btn ghost" type="button" data-add="participants">+ Participant count</button>
+    <button class="btn ghost" type="button" data-add="study">+ New study</button>
+    <button class="btn ghost" type="button" data-add="deliverable">+ New deliverable</button>
+    <button class="btn ghost" type="button" data-add="remove">+ Remove something</button>
+    <button class="btn ghost" type="button" data-add="custom">+ Other line</button>
+  </div>
+  <div class="f"><label for="nt">Anything else Claude should know (optional)</label><textarea id="nt" rows="3" placeholder="For example: why the scope changed, agreed discounts, whether work on a removed item was already done."></textarea></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="build" type="button">Build my prompt for Claude</button><button class="btn ghost" id="clearAm" type="button">Clear form</button><span class="status" id="msg" aria-live="polite"></span></div>
+  <div id="outBox" hidden style="display:grid;gap:10px">
+    <p class="hintx" style="color:var(--fg)">Open Claude and start a <b>Cowork</b> session (not a regular chat). Attach the signed SOW (Word file) if you did not type its name. Paste this in and send. Claude will ask you to approve the Proposal Index folder; approve it.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener" style="text-decoration:none">Open Claude</a><button class="btn ghost" id="again" type="button">Copy prompt again</button></div>
+    <pre class="pre" id="prompt"></pre>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h3s">
+  <h2 id="h3s">3. What Claude sends back</h2>
+  <ol class="steps">
+    <li><b>The amendment as a Word file</b>, built on the Acme HF amendment template: header, introduction bullets, Consulting and Pass-Through budget tables (original, new and difference for each line), the Summary (original total, change, revised total) and the signature block. The template's internal staff comments are removed.</li>
+    <li><b>A list of every line and the totals</b>, so you can check them without opening the file.</li>
+    <li><b>Flags</b>: what Claude had to assume (the total it read from the SOW, session days, project management, rates) and what needs pricing or finance confirmation.</li>
+  </ol>
+  <p class="hintx">How the price difference is worked out: lines priced per participant (recruitment, incentives, travel, administrative fee) use the original SOW's own unit amounts; study-day lines scale with the number of session days; new studies and deliverables use today's rate card and fixed fees. If everything is a reduction, the headings say &ldquo;Budget Reduction&rdquo;; a mix says &ldquo;Budget Change&rdquo;.</p>
+</section>
+
+<section class="card" aria-labelledby="h4s">
+  <h2 id="h4s">4. What to do with it</h2>
+  <ol class="steps">
+    <li>Open the Word file and fill in anything highlighted in yellow (for example a date or name Claude could not find).</li>
+    <li>Check the amounts with pricing or finance. The amounts are a first pass, not approved prices.</li>
+    <li>Check the introduction bullets say what was actually agreed with the client, and that the project name and original date are right.</li>
+    <li>Add it to the team schedule so it is not forgotten, and send it yourself. Claude never sends anything.</li>
+  </ol>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn" id="goSched" type="button">Add to team schedule</button></div>
+  <p class="hintx">Everything Claude produces here is a first pass for a Acme HF reviewer to check, including anything about regulations or clinical details.</p>
+</section>
+</div>
+
+<script>
+const byId=id=>document.getElementById(id);
+const DELIV=["Develop Use-Related Risk Analysis", "Use-Related Risk Analysis Review", "Refine Instructions for Use", "Heuristic Analysis and Expert UI Review", "Develop Minimum Viable Commercial Training", "HF Validation Study Documents for FDA Pre-Submission", "HFE Submission Report \u2013 Version 1 for FDA Pre-Sub", "HFE Submission Report \u2013 Version 2 (after validation)", "FDA HFE Submission Report (single full version)", "Support FDA Pre-Submission Meeting", "Preparation of an FDA-compliant HF SOP", "Updating HF SOP for IEC 62366-1 Compliance", "IEC 62366-1 Compliance Documentation and Usability Engineering File", "Gap Analysis for MDR Usability Engineering & IEC 62366-1", "Develop a User Interface Evaluation Plan", "Develop a Use Specification"];
+let CH=[];let seq=0;
+const TYPES={participants:'Participant count',study:'New study',deliverable:'New deliverable',remove:'Remove something',custom:'Other line'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function blank(t){
+  if(t==='participants')return{type:t,id:++seq,study:'',group:'',mode:'add',n:''};
+  if(t==='study')return{type:t,id:++seq,studyType:'Validation / Summative',label:'',onb:'0.25',lo:'',hi:'',groups:[{name:'',n:'',sh:'',rr:'',it:''}]};
+  if(t==='deliverable')return{type:t,id:++seq,name:DELIV[0],other:'',tier:'medium',amount:''};
+  if(t==='remove')return{type:t,id:++seq,match:'',study:''};
+  return{type:t,id:++seq,table:'consulting',activity:'',orig:'',nw:''};
+}
+function fld(label,key,c,opts){opts=opts||{};return '<div class="f"><label>'+label+'</label><input data-k="'+key+'" value="'+esc(c[key])+'"'+(opts.ph?' placeholder="'+esc(opts.ph)+'"':'')+(opts.type?' type="'+opts.type+'"':'')+'></div>'}
+function sel(label,key,c,list){return '<div class="f"><label>'+label+'</label><select data-k="'+key+'">'+list.map(o=>{const v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(c[key])===String(v)?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select></div>'}
+function cardHtml(c,i){
+  let b='';
+  if(c.type==='participants')b='<div class="grid">'+fld('Study','study',c,{ph:'e.g. Validation, or Formative'})+fld('User group (blank = all groups)','group',c,{ph:'e.g. Support Staff'})+sel('Change','mode',c,[['add','Add participants'],['to','Change to a total of']])+fld('Number','n',c,{type:'number'})+'</div>';
+  if(c.type==='study'){
+    b='<div class="grid">'+sel('Study type','studyType',c,['Early Formative','Later Formative','Validation / Summative'])+fld('Section name (optional)','label',c)+sel('Onboarding','onb',c,[['0.25','25% follow-on share'],['none','None (already paid)']])+fld('Range: low participants (optional)','lo',c,{type:'number'})+fld('Range: high participants','hi',c,{type:'number'})+'</div>'+
+      '<div class="tbl"><table class="gt"><thead><tr><th>User group</th><th>Participants</th><th>Session hours</th><th>Recruitment $ each</th><th>Incentive $ each</th><th></th></tr></thead><tbody>'+
+      c.groups.map((g,j)=>'<tr data-g="'+j+'"><td><input data-gk="name" value="'+esc(g.name)+'"></td><td><input data-gk="n" type="number" value="'+esc(g.n)+'"></td><td><input data-gk="sh" type="number" step="0.5" value="'+esc(g.sh)+'"></td><td><input data-gk="rr" type="number" value="'+esc(g.rr)+'" placeholder="blank = index"></td><td><input data-gk="it" type="number" value="'+esc(g.it)+'" placeholder="blank = index"></td><td><button class="x" type="button" data-delg="'+j+'" aria-label="Remove group">&times;</button></td></tr>').join('')+
+      '</tbody></table></div><div><button class="btn ghost" type="button" data-addg="1">+ Add user group</button> <span class="hintx">Blank recruitment or incentive amounts: Claude uses past amounts from the proposal index and says so.</span></div>';
+  }
+  if(c.type==='deliverable')b='<div class="grid">'+sel('Deliverable','name',c,DELIV.concat([['__other','Something else (type it)']]))+(c.name==='__other'?fld('Name','other',c):'')+sel('Size','tier',c,[['small','Small'],['medium','Medium'],['large','Large']])+fld('Typed amount (optional, overrides size)','amount',c,{type:'number'})+'</div>';
+  if(c.type==='remove')b='<div class="grid">'+fld('What is removed','match',c,{ph:'e.g. HFE/UE Report, or the text of one line'})+fld('Study (optional)','study',c,{ph:'only if the name appears in several studies'})+'</div>';
+  if(c.type==='custom')b='<div class="grid">'+sel('Goes in','table',c,[['consulting','Consulting table'],['pass','Pass-through table']])+fld('Activity or item','activity',c)+fld('Original budget (blank = N/A)','orig',c,{type:'number'})+fld('New budget','nw',c,{type:'number'})+'</div>';
+  return '<div class="card" style="padding:12px" data-id="'+c.id+'"><div class="bar"><b>'+(i+1)+'. '+TYPES[c.type]+'</b><button class="x" type="button" data-del="1" aria-label="Remove this change">Remove &times;</button></div>'+b+'</div>';
+}
+function render(){byId('changes').innerHTML=CH.length?CH.map(cardHtml).join(''):'<p class="hintx">No changes added yet. Use a button below.</p>'}
+function find(el){const d=el.closest('[data-id]');return d?CH.find(c=>String(c.id)===d.dataset.id):null}
+byId('changes').addEventListener('input',e=>{const c=find(e.target);if(!c)return;
+  if(e.target.dataset.gk){const j=+e.target.closest('tr').dataset.g;c.groups[j][e.target.dataset.gk]=e.target.value}
+  else if(e.target.dataset.k){c[e.target.dataset.k]=e.target.value}});
+byId('changes').addEventListener('change',e=>{const c=find(e.target);if(c&&c.type==='deliverable'&&e.target.dataset.k==='name'){c.name=e.target.value;render()}});
+byId('changes').addEventListener('click',e=>{const c=find(e.target);if(!c)return;
+  if(e.target.closest('[data-del]')){CH=CH.filter(x=>x!==c);render()}
+  else if(e.target.closest('[data-addg]')){c.groups.push({name:'',n:'',sh:'',rr:'',it:''});render()}
+  else if(e.target.closest('[data-delg]')){if(c.groups.length>1){c.groups.splice(+e.target.closest('[data-delg]').dataset.delg,1);render()}}});
+byId('addbar').addEventListener('click',e=>{const t=e.target.dataset.add;if(!t)return;CH.push(blank(t));render();const last=byId('changes').lastElementChild;if(last)last.scrollIntoView({block:'nearest'})});
+function money(v){return '$'+Number(v).toLocaleString('en-US')}
+function describe(c){
+  if(c.type==='participants'){
+    const g=c.group.trim()?('the '+c.group.trim()+' group'):'every user group';
+    return {line:'type=participants: '+(c.study.trim()||'(study not named)')+' study, '+g+', '+(c.mode==='add'?'add '+c.n+' participants (add: '+c.n+')':'change to '+c.n+' participants (to: '+c.n+')')+'.',err:(!c.study.trim()?'Name the study on the participant count change.':!(+c.n>0)?'Enter the number of participants on the participant count change.':'')};
+  }
+  if(c.type==='study'){
+    const gs=c.groups.filter(g=>g.name.trim()||g.n);
+    const bad=!gs.length||gs.some(g=>!g.name.trim()||!(+g.n>0));
+    const rng=(c.lo&&c.hi)?(' Price it as a range of '+c.lo+' to '+c.hi+' participants (range low/high).'):'';
+    return {line:'type=add_study: add a new '+c.studyType+' study'+(c.label.trim()?' called "'+c.label.trim()+'"':'')+'. Onboarding: '+(c.onb==='none'?'none (already paid)':'25% follow-on share (onbPct 0.25)')+'. User groups: '+gs.map(g=>g.name.trim()+', '+g.n+' participants'+(g.sh?', '+g.sh+'-hour sessions':'')+(g.rr?', recruitment '+money(g.rr)+' each':', recruitment: look up in the index')+(g.it?', incentive '+money(g.it)+' each':', incentive: look up in the index')).join('; ')+'.'+rng,err:bad?'Each new study needs at least one user group with a name and a participant count.':''};
+  }
+  if(c.type==='deliverable'){
+    const nm=c.name==='__other'?c.other.trim():c.name;
+    return {line:'type=add_deliverable: add "'+nm+'"'+(c.amount?', at a typed amount of '+money(c.amount)+' (amount: '+c.amount+')':', size '+c.tier+' (tier: '+c.tier+')')+'.',err:!nm?'Name the new deliverable.':(c.name==='__other'&&!c.amount?'A deliverable that is not on the list needs a typed amount.':'')};
+  }
+  if(c.type==='remove')return {line:'type=remove: remove "'+c.match.trim()+'"'+(c.study.trim()?' from the '+c.study.trim()+' study':'')+' (match: "'+c.match.trim()+'"). Take the whole original amount out.',err:!c.match.trim()?'Say what is removed.':''};
+  return {line:'type=custom: in the '+(c.table==='pass'?'pass-through':'consulting')+' table, "'+c.activity.trim()+'", original '+(c.orig!==''?money(c.orig):'N/A')+', new '+(c.nw!==''?money(c.nw):'(amount not given: ask me)')+'.',err:!c.activity.trim()?'Name the item on the other line.':(c.nw===''?'Enter the new budget on the other line.':'')};
+}
+function buildPrompt(){
+  const cl=byId('cl').value.trim(),no=byId('no').value||'1',od=byId('od').value.trim(),ot=byId('ot').value.trim(),fn=byId('fn').value.trim(),nt=byId('nt').value.trim();
+  const D=CH.map(describe);const err=D.map(d=>d.err).filter(Boolean);
+  if(!CH.length)return {err:'Add at least one change first.'};
+  if(err.length)return {err:err[0]};
+  const L=[];
+  L.push('Please use the proposal-draft-reference-tool skill and run its "Amendment helper" section to draft Amendment #'+no+' to an already signed Word SOW. Use scripts/amendment_helper.py: do not retype or estimate any figure by hand.');
+  L.push('Run this in a Cowork session. First, immediately request access to the folder C:\\Users\\<my Windows user name>\\Acme HF\\Proposal Process Project - Proposal Index (do not ask me whether it is synced), because recruitment and incentive look-ups need it.');
+  L.push('Client: '+(cl||'read it from the SOW'));
+  L.push('Original SOW: '+(fn?('the file named "'+fn+'" (find it in the connected Commercial Operations - Proposals folder, or tell me if you cannot)'):'attached to this message (a Word .docx). If it is missing or only a PDF, tell me and wait; do not guess figures.'));
+  if(od)L.push('Original SOW date: '+od);
+  if(ot)L.push('Signed total to use as the original total (originalTotal): '+ot);
+  L.push('What changed, in order (each line names the change type the helper uses):\n'+D.map((d,i)=>(i+1)+'. '+d.line).join('\n'));
+  if(nt)L.push('My notes:\n'+nt);
+  L.push('Write CHANGES.json from the list above in the format at the top of scripts/amendment_helper.py (for a new study, build its Comm Ops spec as the skill describes and use the index start points for any recruitment or incentive amount I left blank), run the helper, and give me: (1) the amendment Word file; (2) every row with original, new and difference, and the Summary figures; (3) the helper\'s flags in plain language; (4) the skill\'s "Needs your/an SME\'s review" note, including that pricing or finance must confirm the amounts. If the helper cannot read the SOW or a change does not fit, say so and use the skill\'s manual amendment steps instead; do not guess.');
+  L.push('Use precise HFE terminology consistent with FDA Human Factors guidance and IEC 62366-1: say "use-related risk" (not "user error"), "intended users" and "use scenarios" (not "end users" or "situations"), "summative evaluation" and "formative evaluation" (not "usability test" or "final study"), "simulated use" (not "mock use"), and "critical tasks" for tasks where failure could cause serious harm.');
+  L.push('Do not send the amendment to anyone. End with the skill version line.');
+  return {text:L.join('\n')};
+}
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+byId('build').onclick=async()=>{const r=buildPrompt();if(r.err){byId('msg').textContent=r.err;byId('msg').style.color='var(--warn-ink)';return}
+  byId('msg').style.color='';byId('outBox').hidden=false;byId('prompt').textContent=r.text;
+  const ok=await copyTxt(r.text);byId('msg').textContent=ok?'Prompt copied. Paste it into Claude.':'Could not copy automatically. Select the text below and copy it.';
+  byId('outBox').scrollIntoView({block:'nearest'})};
+byId('clearAm').onclick=()=>{if((CH.length||byId('nt').value.trim()||byId('cl').value.trim())&&!confirm('Clear everything on this page?'))return;
+  ['cl','od','ot','fn','nt'].forEach(i=>byId(i).value='');byId('no').value='1';CH=[];render();byId('prompt').textContent='';byId('outBox').hidden=true;byId('msg').style.color='';byId('msg').textContent='Cleared.'};
+byId('again').onclick=async()=>{const ok=await copyTxt(byId('prompt').textContent);byId('msg').textContent=ok?'Copied.':'Could not copy automatically.'};
+byId('goSched').onclick=()=>{try{if(window.parent&&window.parent!==window&&typeof window.parent.openScheduleWithPrefill==='function'){window.parent.openScheduleWithPrefill({taskType:'Drafting'});return}}catch(e){}alert('Open the Proposal status & team schedule tool from the home page to add this proposal.')};
+CH.push(blank('participants'));render();
+</script>
+</body></html>
