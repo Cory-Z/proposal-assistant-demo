@@ -647,11 +647,11 @@ rr=function(id){if(CTX!=null){const y=window.scrollY;ctxReset();_render();window
 ["click","change","input"].forEach(ev=>document.addEventListener(ev,()=>ctxReset()));
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.xui!==undefined&&MODE==="co"){const x=(A.extra||[])[+d.dataset.xi];if(x){x.ui=x.ui||{};x.ui[d.dataset.xui]=d.open;saveA()}}},true);
 /* ---------- page text ---------- */
-if(MODE==="sme"){document.getElementById("stepLbl").textContent="Step 1 of 2 \u00b7 SME";document.getElementById("h1").textContent="Proposal Intake: SME Form";
+if(MODE==="sme"){document.getElementById("stepLbl").textContent="Step 2 (optional) \u00b7 SME intake";document.getElementById("h1").textContent="Proposal Intake: SME Form";
  document.getElementById("subTxt").textContent="Answer the study questions. When done, copy your answers and send them to Commercial Ops.";
  document.getElementById("legend").innerHTML='<span><span class="badge b-req">Required</span> SME fills out. Needed to create the proposal.</span><span><span class="badge b-opt">Optional</span> SME inputs, Commercial Ops verifies. If left blank, Comm Ops makes the assumption shown.</span>';
  document.getElementById("sendH").textContent="Send to Commercial Ops";document.getElementById("copy").textContent="Copy answers for Comm Ops";}
-else{document.getElementById("stepLbl").textContent="Step 2 of 2 \u00b7 Commercial Ops";document.getElementById("h1").textContent="Proposal Intake: Commercial Ops Form";
+else{document.getElementById("stepLbl").textContent="Step 3 \u00b7 Comm Ops intake";document.getElementById("h1").textContent="Proposal Intake: Commercial Ops Form";
  document.getElementById("subTxt").textContent="Import the SME's answers, verify their optional inputs, and complete the commercial inputs. Then copy the final summary to Claude.";
  document.getElementById("legend").innerHTML='<span><span class="badge b-opt">Verify SME input</span> Starts with the SME\'s answer (or the assumption if blank). Change if needed, then mark \u2713 Verified.</span><span><span class="badge b-co">Comm Ops \u00b7 required</span> Commercial Ops fills out.</span>';
  document.getElementById("sendH").textContent="Send to Claude";document.getElementById("copy").textContent="Copy final answers for Claude";}
