@@ -75,6 +75,7 @@ textarea{width:100%;min-height:150px;font:12px/1.45 var(--f-mono);background:var
 .import{display:grid;gap:8px}
 .bn{font-size:.9rem;line-height:1.45}.bn.warn{background:#fff4dc;color:#7a5000;border-radius:8px;padding:8px 10px}.bn small{display:block;color:#5A6872;margin-top:6px;font-size:.8rem}
 .err{color:var(--opt-fg);font-size:.88rem}
+.xq details{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:6px 10px}.xq summary{cursor:pointer;font-weight:600;color:var(--purple)}.xq .q{margin:10px 0}
 </style>
 <div class="wrap">
   <header>
@@ -240,10 +241,12 @@ const QS={};SCHEMA.sections.forEach(s=>s.qs.forEach(q=>QS[q.id]=q));
 const GC={};SCHEMA.groupCols.forEach(c=>GC[c.id]=c);
 const STORE="cm_intake2_"+MODE;
 let A,SME;              // A = this page's answers; SME = imported SME answers (CO mode)
+const OWN=()=>MODE==="co"&&!!A&&A._own===true;   // Comm Ops entered the SME questions here (no SME form): SME is then the same object as A
+let CTX=null,MAINA=null,MAINS=null;                 // CTX = index of the additional study whose answers are being shown or edited
 const blankGroup=()=>({type:"",other:"",n:"",sh:"1",same:"No",sun:"",pn:"0",psh:"",trh:"",dch:"",rr:"",it:"",tr:"",ppd:"Recommended"});
 function fresh(){const a={groups:[blankGroup()],verified:{}};SCHEMA.sections.forEach(s=>s.qs.forEach(q=>{if(q.type==="multi")a[q.id]=[];else if(q.type==="sizes")a[q.id]={};else if(q.type!=="groups")a[q.id]=""}));if(MODE==="co"){a.pricingModel="Fixed fee";a.incentive="No"}return a}
-function loadA(){A=fresh();SME=null;try{const s=JSON.parse(localStorage.getItem(STORE)||"null");if(s){A=Object.assign(fresh(),s.A||{});SME=s.SME||null}}catch(e){}}
-function saveA(){try{localStorage.setItem(STORE,JSON.stringify({A,SME}))}catch(e){}}
+function loadA(){A=fresh();SME=null;try{const s=JSON.parse(localStorage.getItem(STORE)||"null");if(s){A=Object.assign(fresh(),s.A||{});SME=s.SME||null}}catch(e){}if(A._own)SME=A}
+function saveA(){try{localStorage.setItem(STORE,JSON.stringify({A,SME:A._own?null:SME}))}catch(e){}}
 /* value resolution: final value of question id across both steps */
 function smeVal(id){const src=MODE==="sme"?A:(SME||{});return src[id]}
 function finalVal(id){const q=QS[id];
@@ -258,11 +261,12 @@ const showOK=q=>{const sh=Object.assign({},q.show||{});
   if(["travSetup","travDays","travExtra","travTime"].includes(q.id)&&(finalVal("travC")===""||finalVal("travC")==="0"))return false}
  if(q.showAny&&!Object.entries(q.showAny).every(([k,arr])=>{const v=finalVal(k);return Array.isArray(v)&&v.some(x=>arr.includes(x))}))return false;
  return Object.entries(sh).every(([k,v])=>finalVal(k)===v)};
-const mine=q=>MODE==="sme"?(q.o==="S"||q.o==="V"):(q.o==="C"||q.o==="V"||q.type==="groups");
-const isReq=q=>MODE==="sme"?(q.o==="S"&&!q.optional):(q.o==="C"&&!q.optional);
+const mine=q=>MODE==="sme"?(q.o==="S"||q.o==="V"):(q.o==="C"||q.o==="V"||q.type==="groups"||(OWN()&&q.o==="S"));
+const isReq=q=>MODE==="sme"?(q.o==="S"&&!q.optional):((q.o==="C"||(OWN()&&q.o==="S"))&&!q.optional);
 const filled=v=>!(v===""||v==null||(Array.isArray(v)&&!v.length));
 const answered=q=>{if(q.type==="sizes")return true;if(q.type==="groups")return MODE==="sme"?(A.groups.some(g=>g.type&&g.n)&&groupsTrnOk(A.groups.filter(g=>g.type&&g.n))):groupsCOok();return filled(MODE==="sme"?A[q.id]:(q.o==="C"?A[q.id]:finalVal(q.id)))};
-function groupsCOok(){const gs=(SME&&SME.groups||[]).filter(g=>g.type&&g.n);return gs.length>0&&gs.every((g,i)=>{const c=A.groups[i]||{};return okAmt(c.rr)&&okAmt(c.it)&&c.tr})}
+function coRows(){if(OWN())return A.groups.map((g,ix)=>({g,c:g,ix})).filter(r=>r.g.type&&r.g.n);return (SME&&SME.groups||[]).filter(g=>g.type&&g.n).map((g,i)=>({g,c:A.groups[i]||{},ix:i}))}
+function groupsCOok(){const rs=coRows();return rs.length>0&&rs.every(r=>{const c=r.c;return okAmt(c.rr)&&okAmt(c.it)&&c.tr})}
 const esc2=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const gName=g=>g.type==="Other"?(g.other||"Other group"):g.type;
 const ODPC={"Onboarding (included by default)": [[2112, 2112, 4224]], "Develop Use-Related Risk Analysis": [[12672, 18832, 25344]], "Use-Related Risk Analysis Review": [[2240, 4480, 6720], [1408, 2816, 4224]], "Refine Instructions for Use": [[8448, 14080, 21120], [1408, 2816, 4224], [2816, 4224, 5632]], "Heuristic Analysis and Expert UI Review": [[2816, 5632, 8448]], "Develop Minimum Viable Commercial Training": [[2816, 4224, 5632], [2816, 5632, 8448]], "HF Validation Study Documents for FDA Pre-Submission": [[6400, 7200, 8000]], "HFE Submission Report \u2013 Version 1 for FDA Pre-Sub": [[1408, 1408, 2816], [4224, 7040, 11264], [2816, 4224, 5632], [1408, 1408, 2816], [1408, 2816, 4224], [7040, 11264, 16896]], "HFE Submission Report \u2013 Version 2 (after validation)": [[2816, 5632, 8448], [1408, 2816, 4224]], "FDA HFE Submission Report (single full version)": [[1408, 1408, 2816], [4224, 7040, 11264], [2816, 4224, 5632], [1408, 1408, 2816], [1408, 2816, 4224], [11264, 19712, 29568]], "Support FDA Pre-Submission Meeting": [[2240, 4480, 6720], [2240, 4480, 6720], [2240, 2240, 4480]], "Preparation of an FDA-compliant HF SOP": [[2816, 4224, 5632]], "Updating HF SOP for IEC 62366-1 Compliance": [[7040, 11264, 16896]], "IEC 62366-1 Compliance Documentation and Usability Engineering File": [[2816, 4224, 5632], [5632, 9856, 14080]], "Gap Analysis for MDR Usability Engineering & IEC 62366-1": [[4480, 6720, 8960]], "Develop a User Interface Evaluation Plan": [[7040, 11264, 16896]], "Develop a Use Specification": [[5632, 8448, 12672]]};const ODP_OF={"Use-Related Risk Analysis (develop)": "Develop Use-Related Risk Analysis", "Use-Related Risk Analysis (review)": "Use-Related Risk Analysis Review", "Use Specification": "Develop a Use Specification", "Instructions for Use (develop or review)": "Refine Instructions for Use", "Heuristic Analysis / Expert UI Review": "Heuristic Analysis and Expert UI Review", "Commercial Training (minimum viable)": "Develop Minimum Viable Commercial Training", "HF Validation Study Documents for FDA Pre-Submission": "HF Validation Study Documents for FDA Pre-Submission", "Support FDA Pre-Submission Meeting": "Support FDA Pre-Submission Meeting", "Human Factors Engineering Submission Report": "FDA HFE Submission Report (single full version)", "FDA-compliant Human Factors SOP": "Preparation of an FDA-compliant HF SOP", "HF SOP for IEC 62366-1 / IEC 60601-1-6": "Updating HF SOP for IEC 62366-1 Compliance", "User Interface Evaluation Plan": "Develop a User Interface Evaluation Plan", "IEC 62366-1 / 60601-1-6 Usability Engineering File": "IEC 62366-1 Compliance Documentation and Usability Engineering File", "EU MDR / IEC 62366-1 Gap Analysis": "Gap Analysis for MDR Usability Engineering & IEC 62366-1"};
@@ -307,17 +311,17 @@ const groupsTrnOk=gs=>gs.every(g=>(!needTrn()||filled(g.trh))&&(!needDec()||fill
 const trnTxt=g=>(needTrn()?`, training ${filled(g.trh)?g.trh:"?"} hr`:"")+(needDec()?`, decay ${filled(g.dch)?g.dch:"?"} hr`:"")+`, total time commitment ${gTime(g)} hr`;
 
 /* ---------- render ---------- */
-function badge(q){if(MODE==="sme")return q.o==="S"&&!q.optional?'<span class="badge b-req">Required</span>':`<span class="badge b-opt">Optional${q.o==="V"?" \u00b7 Comm Ops assumes: "+esc2(Array.isArray(q.d)?q.d.join(", "):q.d)+" if blank":""}</span>`;
+function badge(q){if(CTX!=null)return "";if(MODE==="sme"||(OWN()&&q.o!=="C"))return q.o==="S"&&!q.optional?'<span class="badge b-req">Required</span>':`<span class="badge b-opt">Optional${q.o==="V"?" \u00b7 Comm Ops assumes: "+esc2(Array.isArray(q.d)?q.d.join(", "):q.d)+" if blank":""}</span>`;
  return q.o==="C"?'<span class="badge b-co">Comm Ops \u00b7 required</span>':'<span class="badge b-opt">Verify SME input</span>'}
 function chipsHTML(q,v,assumed){return `<div class="chips">${q.opts.map(o=>`<button type="button" class="chip${assumed===o&&!filled(v)?" assumed":""}" data-q="${q.id}" data-v="${esc2(o)}" aria-pressed="${v===o}">${esc2(o)}</button>`).join("")}</div>`}
 function qHTML(q){
  const hint=q.h?`<div class="hint">${esc2(q.h)}</div>`:"";
  const lab=`<div class="lab" id="lab_${q.id}">${esc2(q.l)} ${badge(q)}</div>`;
- if(q.type==="groups")return MODE==="sme"?smeGroupsHTML(q):coGroupsHTML(q);
+ if(q.type==="groups")return MODE==="sme"?smeGroupsHTML(q):(OWN()?smeGroupsHTML(q)+coGroupsHTML(q):coGroupsHTML(q));
  if(q.type==="sizes"){const vf=(MODE==="co")?`<div class="chips"><button type="button" class="chip" data-ver="${q.id}" aria-pressed="${!!A.verified[q.id]}">\u2713 Verified</button></div>`:"";return sizesHTML(q,lab,hint,vf)}
  let pre="";
- if(MODE==="co"&&q.o==="V"){const s=smeVal(q.id);pre=`<div class="smeval">SME answer: <b>${filled(s)?esc2(Array.isArray(s)?s.join("; "):s):"left blank \u2192 assuming "+esc2(q.d)}</b></div>`;}
- const verify=(MODE==="co"&&q.o==="V")?`<div class="chips"><button type="button" class="chip" data-ver="${q.id}" aria-pressed="${!!A.verified[q.id]}">\u2713 Verified</button></div>`:"";
+ if(MODE==="co"&&q.o==="V"&&!OWN()&&CTX==null){const s=smeVal(q.id);pre=`<div class="smeval">SME answer: <b>${filled(s)?esc2(Array.isArray(s)?s.join("; "):s):"left blank \u2192 assuming "+esc2(q.d)}</b></div>`;}
+ const verify=(MODE==="co"&&q.o==="V"&&!OWN()&&CTX==null)?`<div class="chips"><button type="button" class="chip" data-ver="${q.id}" aria-pressed="${!!A.verified[q.id]}">\u2713 Verified</button></div>`:"";
  const v=A[q.id];
  if(q.type==="text")return `<div class="q">${lab.replace('<div class="lab"','<label class="lab" for="i_'+q.id+'"').replace(/<\/div>$/,'</label>')}${hint}${pre}<input type="text" id="i_${q.id}" data-t="${q.id}" value="${esc2(MODE==="co"&&q.o==="V"&&!filled(v)?(smeVal(q.id)||""):v)}" placeholder="${MODE==="co"&&q.o==="V"?esc2(q.d):""}">${verify}</div>`;
  if(q.type==="multi"){const cur=MODE==="co"&&q.o==="V"&&!filled(v)?(SME&&SME[q.id])||[]:v||[];
@@ -326,7 +330,7 @@ function qHTML(q){
  if(q.opts&&(q.opts.length>8||q.ui==="select"))return `<div class="q">${lab.replace('<div class="lab"','<label class="lab" for="i_'+q.id+'"').replace(/<\/div>$/,'</label>')}${hint}${pre}<select id="i_${q.id}" data-s="${q.id}"><option value="">${MODE==="co"&&q.o==="V"?"Keep: "+esc2(filled(smeVal(q.id))?smeVal(q.id):q.d):"Select\u2026"}</option>${q.opts.map(o=>`<option${v===o?" selected":""}>${esc2(o)}</option>`).join("")}</select>${verify}</div>`;
  const shown=MODE==="co"&&q.o==="V"?finalVal(q.id):v;
  const combo=isNumQ(q)?`<div class="hint" style="margin-top:8px">Or type your own ${unitWord(q)}:</div><input type="text" inputmode="decimal" id="i_${q.id}_own" data-t="${q.id}" data-combo="1" style="max-width:180px" value="${esc2(q.opts.includes(shown)?"":cleanAmt(shown))}" placeholder="type a number" aria-label="${esc2(q.l)} (type a number)">`:"";
- return `<div class="q" role="group" aria-labelledby="lab_${q.id}">${lab}${hint}${pre}${chipsHTML(q,shown,MODE==="sme"&&q.o==="V"?q.d:null)}${combo}${verify}</div>`;
+ return `<div class="q" role="group" aria-labelledby="lab_${q.id}">${lab}${hint}${pre}${chipsHTML(q,shown,(MODE==="sme"||OWN())&&q.o==="V"?q.d:null)}${combo}${verify}</div>`;
 }
 const opt=(arr,v,ph)=>(ph?`<option value="">${ph}</option>`:"")+arr.map(o=>`<option value="${esc2(o)}"${String(v)===String(o)?" selected":""}>${esc2(o)}</option>`).join("");
 function smeGroupsHTML(q){
@@ -353,17 +357,17 @@ function amtCell(attr,i,f,c,label,ph0,ph,val){const o=GC[f].opts,v=val!==undefin
  if(custom)return `<td><div style="display:flex;gap:4px;align-items:center"><input type="text" inputmode="decimal" style="width:76px" data-${attr}="${i}" data-f="${f}" data-amt="1" value="${esc2(v||"")}" placeholder="${ph||"number"}" aria-label="${esc2(label)} (type a number)"><button type="button" class="chip" data-amtlist="${attr}|${i}|${f}" title="Back to the list" aria-label="Back to the list">▾ List</button></div></td>`;
  return `<td><select data-${attr}="${i}" data-f="${f}" aria-label="${esc2(label)}">${opt(o,v,ph0)}<option value="__other">Other (type)…</option></select></td>`}
 function coGroupsHTML(q){
- const gs=(SME&&SME.groups||[]).filter(g=>g.type&&g.n);
- if(!gs.length)return `<div class="q"><div class="lab">User group rates <span class="badge b-co">Comm Ops \u00b7 required</span></div><div class="hint">Import the SME's answers first.</div></div>`;
- while(A.groups.length<gs.length)A.groups.push(blankGroup());
+ const rows=coRows(),gs=rows.map(r=>r.g);
+ if(!gs.length)return `<div class="q"><div class="lab">User group rates <span class="badge b-co">Comm Ops \u00b7 required</span></div><div class="hint">${OWN()?"Enter at least one user group (type and required sessions) above first.":"Import the SME's answers first."}</div></div>`;
+ if(!OWN())while(A.groups.length<gs.length)A.groups.push(blankGroup());
  return `<div class="q"><div class="lab">User group rates and Sunshine Act <span class="badge b-co">Comm Ops \u00b7 required</span></div>
- <div class="tbl"><table style="min-width:760px"><thead><tr><th>User group (SME)</th><th>Required sessions</th><th>Priced participants (auto +20%; type to override)</th><th>Time commitment (hrs)</th><th>Recruitment $/pax</th><th>Incentive $/pax</th><th>Travel $/pax</th><th>Sessions/day</th><th>Sunshine Act (verify)</th></tr></thead><tbody>${gs.map((g,i)=>{const c=A.groups[i];const sun=c.sun||g.sun||"No";
-  return `<tr><td>${esc2(gName(g))}</td><td>${esc2(g.n)} (+20% \u2192 ${Math.ceil(g.n*1.2-1e-9)})</td><td><input type="text" inputmode="numeric" style="width:78px" data-cg="${i}" data-f="pnOvr" data-pnov="1" value="${esc2(c.pnOvr||"")}" placeholder="${Math.ceil(g.n*1.2-1e-9)}" aria-label="Priced participants for ${esc2(gName(g))} (blank = automatic)"></td><td>${gTime(g)}${needTrn()?` <span class="hint">(session ${g.sh}${needTrn()?" + training "+(g.trh||"?"):""}${needDec()?" + decay "+(g.dch||"?"):""})</span>`:""}</td>
-  ${amtCell("cg",i,"rr",c,"Recruitment","Select\u2026","$ amount")}
-  ${amtCell("cg",i,"it",c,"Incentive","Select\u2026","$ amount")}
-  ${amtCell("cg",i,"tr",c,"Travel","Select\u2026","$ amount")}
-  ${amtCell("cg",i,"ppd",c,"Sessions per day","","number",c.ppd||"Recommended")}
-  <td><select data-cg="${i}" data-f="sun" aria-label="Sunshine Act">${opt(YN,sun)}</select></td></tr>`}).join("")}</tbody></table></div><div id="gcPanel" class="hint"></div></div>`;
+ <div class="tbl"><table style="min-width:760px"><thead><tr><th>User group (SME)</th><th>Required sessions</th><th>Priced participants (auto +20%; type to override)</th><th>Time commitment (hrs)</th><th>Recruitment $/pax</th><th>Incentive $/pax</th><th>Travel $/pax</th><th>Sessions/day</th><th>Sunshine Act (verify)</th></tr></thead><tbody>${gs.map((g,i)=>{const c=rows[i].c,ix=rows[i].ix;const sun=c.sun||g.sun||"No";
+  return `<tr><td>${esc2(gName(g))}</td><td>${esc2(g.n)} (+20% \u2192 ${Math.ceil(g.n*1.2-1e-9)})</td><td><input type="text" inputmode="numeric" style="width:78px" data-cg="${ix}" data-f="pnOvr" data-pnov="1" value="${esc2(c.pnOvr||"")}" placeholder="${Math.ceil(g.n*1.2-1e-9)}" aria-label="Priced participants for ${esc2(gName(g))} (blank = automatic)"></td><td>${gTime(g)}${needTrn()?` <span class="hint">(session ${g.sh}${needTrn()?" + training "+(g.trh||"?"):""}${needDec()?" + decay "+(g.dch||"?"):""})</span>`:""}</td>
+  ${amtCell("cg",ix,"rr",c,"Recruitment","Select\u2026","$ amount")}
+  ${amtCell("cg",ix,"it",c,"Incentive","Select\u2026","$ amount")}
+  ${amtCell("cg",ix,"tr",c,"Travel","Select\u2026","$ amount")}
+  ${amtCell("cg",ix,"ppd",c,"Sessions per day","","number",c.ppd||"Recommended")}
+  <td><select data-cg="${ix}" data-f="sun" aria-label="Sunshine Act">${opt(YN,sun)}</select></td></tr>`}).join("")}</tbody></table></div><div id="gcPanel" class="hint"></div></div>`;
 }
 /* ---------- past recruitment / incentive amounts per user group (from proposals/group-costs.json) ---------- */
 let GCD=null,GCTRY=false;
@@ -387,10 +391,16 @@ function gcPanel(){const el=document.getElementById("gcPanel");if(!el)return;
   const rg=a=>a.length?`${fm(Math.min(...a))}\u2013${fm(Math.max(...a))} (median ${fm(gcMed(a))})`:"n/a";
   return `<li><b>${esc2(nm)}</b> \u2014 ${gm.broad?`<i>no exact match; showing all "${esc2(gm.broad)}" groups</i> \u2014 `:""}${ids.length} past proposal${ids.length>1?"s":""}: recruitment ${rg(rr)}; incentive ${rg(ii)}. Most recent: ${recent.map(x=>`<a href="${esc2(x.url)}" target="_blank" rel="noopener">${esc2(x.id)}</a> (${esc2((x.date||"?").slice(0,7))}: ${x.rec?"recruit "+fm(x.rec):""}${x.rec&&x.inc?", ":""}${x.inc?"incentive "+fm(x.inc):""}${x.hrs?", "+x.hrs+" h session":""})`).join("; ")}</li>`}).join("");
  el.innerHTML=`<div style="margin-top:10px"><b>Starting points from past proposals</b> (per participant, ${cur}; a guide only, not a quote)<ul style="margin:6px 0 0 18px">${rows}</ul><div>Rates change with session length, training, location and how hard the group is to recruit. Check the linked proposals, and ask for a vendor quote for rare groups. Generated ${esc2((GCD.generated||"")+"")}.</div></div>`}
-function importHTML(){return `<section class="card" id="sec_import"><h2><span class="num">0</span>Import the SME's answers<span class="state${SME?" done":""}">${SME?"Imported":"Needed"}</span></h2><div class="qs import">
+function importHTML(){
+ if(OWN())return `<section class="card" id="sec_import"><h2><span class="num">0</span>Study details entered here<span class="state done">No SME form</span></h2><div class="qs import">
+ <div class="hint">You are answering the SME questions (study type, user groups, design, conduct and report) in this form, so no SME form is needed. The questions marked Required below are the ones an SME would normally answer. If an SME later sends a form, paste it here instead (this clears what you entered).</div>
+ <textarea id="imp" aria-label="Paste SME answers" placeholder="Optional: paste an SME's copied answers here instead"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn" id="doImport">Import SME answers instead</button><span class="err" id="impErr"></span></div></div></section>`;
+ return `<section class="card" id="sec_import"><h2><span class="num">0</span>Import the SME's answers<span class="state${SME?" done":""}">${SME?"Imported":"Needed"}</span></h2><div class="qs import">
  <div class="hint">Paste everything the SME copied from the SME form (it ends with an <b>SME-CODE</b> line), then click Import.</div>
  <textarea id="imp" aria-label="Paste SME answers" placeholder="Paste the SME's copied answers here"></textarea>
- <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="doImport">Import</button><span class="err" id="impErr"></span>${SME?`<span class="toast">Imported ${esc2(SME._when||"")}${SME.clientName?" \u00b7 "+esc2(SME.clientName):""}</span>`:""}</div></div></section>`}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="doImport">Import</button><span class="err" id="impErr"></span>${SME?`<span class="toast">Imported ${esc2(SME._when||"")}${SME.clientName?" \u00b7 "+esc2(SME.clientName):""}</span>`:""}</div>
+ ${SME?"":`<div class="hint" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">No SME input on this one? <button type="button" class="btn" id="ownSme">Skip the SME form and answer the study questions here</button></div>`}</div></section>`}
 /* ---------- past-proposal check: rough sanity check of the grand total against totals read from past proposals ---------- */
 let PAST,PASTTRY=false;
 function loadPast(){if(PASTTRY)return;PASTTRY=true;fetch("proposals/internal-index.json").then(r=>r.ok?r.json():null).then(j=>{PAST=Array.isArray(j)?j:null;refresh()}).catch(()=>{PAST=null;refresh()})}
@@ -415,19 +425,43 @@ function benchHTML(grand,study){
  return `<div class="bn${warn?" warn":""}"><b>${head}</b> The total of ${f(grand)} is higher than about ${pc}% of ${T.length} past ${tag.toLowerCase()} proposals (middle half ${f(p25)} to ${f(p75)}, median ${f(p50)}).${T.length<8?" Few comparable proposals, so read this loosely.":""}${warn?" Look for a missing deliverable, a wrong participant count or a typing slip.":""}<small>A rough check on totals read automatically from past proposals, which include all of their deliverables. It catches big slips; it does not say a price is right or wrong, and the drafting skill never changes a calculated price to match.</small></div>`}
 const XS_TYPES=["Early Formative","Later Formative","Validation / Summative"];
 const xsGroup=()=>({name:"",n:"",sh:"1",rr:"",it:"",tr:""});
-const xsBlank=()=>({type:"Validation / Summative",label:"",groups:[xsGroup()]});
+function xsCopyGroups(){const rs=coRows();return rs.length?rs.map(r=>({name:gName(r.g),n:String(r.g.n||""),sh:String(r.g.sh||"1"),rr:cleanAmt(r.c.rr||""),it:cleanAmt(r.c.it||""),tr:cleanAmt(r.c.tr||"")})):[xsGroup()]}
+const xsBlank=()=>{const t=finalVal("studyType");return {type:XS_TYPES.includes(t)?t:"Validation / Summative",label:"",groups:xsCopyGroups(),a:{},verified:{},ui:{}}};
+/* An additional study shows the form's own questions, filled with study 1's answers; only what the writer changes is stored (x.a) and sent as that study's answers */
+const XQ_TOP=["currency","location"];
+const XQ_SECTIONS=[["Study design and participants",["teams","format","breakMin","training"]],
+ ["Onboarding and study preparation",["hf","scr","scrDraft","scrCx","agr","irb","protoSt","protoCx","dsSt","modSt","logSt","demoSt","clientSetup","clientSetupHrs","setup","takedown","camera","dry","dryStaff","ship","buffer"]],
+ ["Pilot study",["pilot","pilotUpdHrs"]],["Study conduct and facilitator",["mods","obs","clientObs","clientObsN","facHrs","roomType","train"]],
+ ["Report",["rpCrit","rpUE","rpTmpl"]],["Recruitment and expenses",["initFee","misc","devShip","travC","travSetup","travDays","travExtra","travTime"]],
+ ["Project management",["pm","pmMethod","pmPct","pmHrsWk","pmWeeks"]]];
+function mainFinal(k){const a=A,sm=SME;A=MAINA;SME=MAINS;try{return finalVal(k)}finally{A=a;SME=sm}}
+function xView(i){const x=MAINA.extra[i];x.a=x.a||{};x.verified=x.verified||{};
+ return new Proxy(x.a,{get(t,k){if(k==="verified")return x.verified;if(k==="groups")return x.groups;if(k==="studyType")return x.type;if(typeof k!=="string"||!QS[k])return t[k];
+   const v=t[k];if(v!==undefined&&v!==""&&!(Array.isArray(v)&&!v.length))return v;const m=mainFinal(k);return Array.isArray(m)?m.slice():m},
+  set(t,k,v){if(k==="studyType")x.type=v;else t[k]=v;return true},has(){return true}})}
+function ctxSet(i){if(CTX!=null)return;MAINA=A;MAINS=SME;CTX=i;A=xView(i);SME=A}
+function ctxReset(){if(CTX==null)return;A=MAINA;SME=MAINS;CTX=null;MAINA=null;MAINS=null}
+const xAns=x=>{const o={studyType:x.type};Object.entries(x.a||{}).forEach(([k,v])=>{if(k==="studyType"||!QS[k])return;if(v===""||v==null||(Array.isArray(v)&&!v.length))return;o[k]=v});return o};
+const symOf=c=>({GBP:"\u00a3",EUR:"\u20ac"}[c]||"$");
+function xqHTML(i){const x=A.extra[i];x.ui=x.ui||{};let h="";ctxSet(i);
+ try{const top=XQ_TOP.map(id=>QS[id]).filter(q=>q&&showOK(q)).map(qHTML).join("");
+  h=top+XQ_SECTIONS.map(([t,ids])=>{const qs=ids.map(id=>QS[id]).filter(q=>q&&showOK(q));if(!qs.length)return "";return `<details data-xui="${esc2(t)}" data-xi="${i}"${x.ui[t]?" open":""}><summary>${esc2(t)}</summary><div class="qs">${qs.map(qHTML).join("")}</div></details>`}).join("")}
+ finally{ctxReset()}
+ h=h.replace(/\b(id|for|aria-labelledby)="((?:i|lab)_[A-Za-z0-9_]+)"/g,(m,a,b)=>`${a}="${b}__x${i}"`);
+ return `<div class="xq" data-xq="${i}">${h}</div>`}
+const xCur=x=>(x.a&&x.a.currency)||finalVal("currency")||"USD";
 const XS_BTN='class="btn"';
 function xsHTML(){
  if(MODE!=="co"||finalVal("hasStudy")!=="Yes")return "";
  const xs=A.extra||[];
- return `<section class="card" id="sec_xs"><h2><span class="num">+</span>Additional studies (optional)</h2><div class="qs"><div class="hint">Add a second or third study, for example a formative study followed by a validation study. Each study is priced and shown separately; onboarding is split 75% / 25% (first study / follow-ups) and project management is priced per study. Anything not entered here is copied from the study above (same device, location, site, rates and options).</div>`+
+ return `<section class="card" id="sec_xs"><h2><span class="num">+</span>Additional studies (optional)</h2><div class="qs"><div class="hint">Add a second or third study, for example a formative study followed by a validation study. Each study is priced and shown separately; onboarding is split 75% / 25% (first study / follow-ups) and project management is priced per study. Each additional study starts as a copy of the study above, including its user groups and every answer below (currency, design, preparation, conduct, report, expenses, project management). Change only what differs; anything you leave alone stays the same as study 1. If a study uses a different currency, it is priced and totalled in that currency, with a separate total for each currency (no exchange rate is applied).</div>`+
  xs.map((x,i)=>`<div class="q" style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0"><div class="lab">Study ${i+2} <button type="button" ${XS_BTN} data-xs="del" data-xi="${i}">Remove this study</button></div>
  <p><label>Study type <select class="xsin" data-xs="type" data-xi="${i}">${XS_TYPES.map(t=>`<option${x.type===t?" selected":""}>${t}</option>`).join("")}</select></label></p>
  <p>Range for this study (optional, participants to price): <label>Low <input class="xsin" data-xs="rlo" data-xi="${i}" inputmode="decimal" style="width:70px" value="${esc2(x.rlo||"")}"></label> <label>High <input class="xsin" data-xs="rhi" data-xi="${i}" inputmode="decimal" style="width:70px" value="${esc2(x.rhi||"")}"></label> <small>Leave blank for an exact price. A range turns that study's prices into low to high in the proposal.</small></p>
  <p><label>Section name (optional) <input class="xsin" data-xs="label" data-xi="${i}" value="${esc2(x.label||"")}" placeholder="e.g. Human Factors Validation Study and Recruitment" style="width:60%"></label></p>
- <div class="tbl"><table><thead><tr><th>User group</th><th>Required sessions</th><th>Session hours</th><th>Recruitment $ per participant</th><th>Incentive $</th><th>Travel $</th><th></th></tr></thead><tbody>`+
+ <div class="tbl"><table><thead><tr><th>User group</th><th>Required sessions</th><th>Session hours</th><th>Recruitment ${symOf(xCur(x))} per participant</th><th>Incentive ${symOf(xCur(x))}</th><th>Travel ${symOf(xCur(x))}</th><th></th></tr></thead><tbody>`+
  x.groups.map((g,j)=>`<tr>${["name","n","sh","rr","it","tr"].map(f=>`<td><input class="xsin" data-xs="g" data-xi="${i}" data-xj="${j}" data-xf="${f}" value="${esc2(g[f]||"")}" ${f==="name"?'style="min-width:140px"':'inputmode="decimal" style="width:80px"'}></td>`).join("")}<td><button type="button" ${XS_BTN} data-xs="gdel" data-xi="${i}" data-xj="${j}" title="Remove this user group">\u00d7</button></td></tr>`).join("")+
- `</tbody></table></div><p><button type="button" ${XS_BTN} data-xs="gadd" data-xi="${i}">+ Add user group</button></p></div>`).join("")+
+ `</tbody></table></div><p><button type="button" ${XS_BTN} data-xs="gadd" data-xi="${i}">+ Add user group</button> <button type="button" ${XS_BTN} data-xs="gcopy" data-xi="${i}" title="Replace this study's user groups with study 1's">Copy user groups from study 1</button></p>${xqHTML(i)}<p><button type="button" ${XS_BTN} data-xs="reset" data-xi="${i}" title="Clear every change on this study and start again from study 1">Reset this study to study 1</button></p></div>`).join("")+
  `<p><button type="button" ${XS_BTN} data-xs="add">+ Add another study</button></p>`+(xs.length?xoHTML():"")+`</div></section>`}
 const xoV=k=>esc2(((A.xo||{})[k])||"");
 function xoHTML(){return `<div class="q" style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><div class="lab">Follow-on study savings</div><div class="hint">Percent taken off the recruitment initiation fee, screeners and agreements, and study preparation for every study after the first (facility rental is never reduced). Leave blank if the team has not agreed a figure.</div><p>Follow-on savings (%): <label>Recruitment initiation fee <input class="xsin" data-xo="init" inputmode="decimal" style="width:70px" value="${xoV("init")}"></label> <label>Screeners and agreements <input class="xsin" data-xo="scr" inputmode="decimal" style="width:70px" value="${xoV("scr")}"></label> <label>Study preparation <input class="xsin" data-xo="prep" inputmode="decimal" style="width:70px" value="${xoV("prep")}"></label></p></div>`}
@@ -459,6 +493,7 @@ function smeHTML(){if(MODE!=="co")return "";return `<section class="card" id="se
 document.addEventListener("change",e=>{const t=e.target;if(MODE!=="co"||!t.dataset||!t.dataset.sme)return;A.xo=A.xo||{};A.xo.sme=t.checked?"Yes":"";refresh()});
 function phHTML(){if(MODE!=="co"||finalVal("hasStudy")!=="Yes")return "";const ph=(A.xo||{}).phased||"";return `<section class="card" id="sec_ph"><h2><span class="num">+</span>Phases (optional)</h2><div class="qs"><div class="q"><div class="hint">Phased: the proposal splits the price by phase (one phase per study by default, the report last), with a total for each phase. Use it when the client signs off phase by phase or when fixed fee and time &amp; materials are mixed.</div><p><label>Phased proposal? <select class="xsin" data-xo="phased"><option value=""${ph===""?" selected":""}>No</option><option value="Yes"${ph==="Yes"?" selected":""}>Yes</option></select></label></p>${ph==="Yes"?phEditor():""}</div></div></section>`}
 function render(){
+ if(OWN()&&A.groups&&A.groups.length>1)A.groups.sort((a,b)=>(!!(b.type&&b.n))-(!!(a.type&&a.n)));
  const secs=SCHEMA.sections.map(s=>({t:s.t,qs:s.qs.filter(q=>mine(q))})).filter(s=>s.qs.length);
  let n=0;document.getElementById("form").innerHTML=(MODE==="co"?importHTML():"")+secs.map(s=>{const vis=s.qs.filter(showOK);if(!vis.length)return "";n++;
   return `<section class="card" id="sec_${n}"><h2><span class="num">${n}</span>${esc2(s.t)}<span class="state" id="st_${n}"></span></h2><div class="qs">${vis.map(qHTML).join("")}</div></section>`}).join("");
@@ -467,7 +502,7 @@ function render(){
 }
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-xs]");if(!t||MODE!=="co")return;const a=t.dataset.xs,i=+t.dataset.xi;A.extra=A.extra||[];
  if(a==="add")A.extra.push(xsBlank());else if(a==="del")A.extra.splice(i,1);else if(a==="gadd")A.extra[i].groups.push(xsGroup());
- else if(a==="gdel"){A.extra[i].groups.splice(+t.dataset.xj,1);if(!A.extra[i].groups.length)A.extra[i].groups.push(xsGroup())}else return;
+ else if(a==="gdel"){A.extra[i].groups.splice(+t.dataset.xj,1);if(!A.extra[i].groups.length)A.extra[i].groups.push(xsGroup())}else if(a==="gcopy"){A.extra[i].groups=xsCopyGroups()}else if(a==="reset"){if(!confirm("Clear every change on Study "+(i+2)+" and copy study 1 again?"))return;A.extra[i].a={};A.extra[i].verified={};A.extra[i].groups=xsCopyGroups();A.extra[i].type=XS_TYPES.includes(finalVal("studyType"))?finalVal("studyType"):A.extra[i].type}else return;
  const y=window.scrollY;render();window.scrollTo(0,y)});
 document.addEventListener("input",e=>{const t=e.target;if(MODE==="co"&&t.dataset&&t.dataset.xo&&t.tagName==="INPUT"){A.xo=A.xo||{};A.xo[t.dataset.xo]=t.value;refresh();return}if(MODE!=="co"||!t.dataset||!t.dataset.xs)return;const x=(A.extra||[])[+t.dataset.xi];if(!x)return;
  if(t.dataset.xs==="label"){x.label=t.value;refresh()}else if(t.dataset.xs==="rlo"||t.dataset.xs==="rhi"){x[t.dataset.xs]=t.value;refresh()}else if(t.dataset.xs==="g"){x.groups[+t.dataset.xj][t.dataset.xf]=t.value;refresh()}});
@@ -476,7 +511,7 @@ document.addEventListener("change",e=>{const t=e.target;if(MODE==="co"&&t.datase
 const nn=v=>{if(v===""||v==null)return 0;const x=parseFloat(String(v).replace(/[$,%a-z ]/gi,""));return isNaN(x)?0:x};
 function toCalc(){
  S=structuredClone(EXAMPLE);RT={...RATES_DEFAULT};RPR=structuredClone(RPR_DEFAULT);TIER=structuredClone(TIER_DEFAULT);
- const f=finalVal;const sg=(SME&&SME.groups||[]).filter(g=>g.type&&g.n);
+ const f=finalVal;const CR=coRows(),sg=CR.map(r=>r.g);
  Object.assign(S,{studyType:f("studyType")||"Later Formative",teams:nn(f("teams"))||1,breakMin:nn(f("breakMin"))||15,format:f("format")||"Individual",
   onbLevel:f("onbLevel"),onbManual:nn(f("onbManual")),hf:f("hf")||"No",scr:f("scr")||"No",scrDraft:f("scrDraft")||"Solid client draft",scrCx:nn(f("scrCx"))||1,agr:f("agr")||"No",irb:f("irb"),
   protoSt:f("protoSt"),protoCx:nn(f("protoCx"))||1,dsSt:f("dsSt"),modSt:f("modSt"),logSt:f("logSt")||"Not needed",demoSt:f("demoSt"),
@@ -485,7 +520,7 @@ function toCalc(){
   rpCrit:f("rpCrit"),rpUE:f("rpUE"),rpTmpl:f("rpTmpl"),train:f("train")||"No",studySite:f("studySite"),initFee:nn(f("initFee")),misc:nn(f("misc")),devShip:nn(f("devShip")),
   travC:nn(f("travC")),travSetup:nn(f("travSetup")),travDays:nn(f("travDays")),travExtra:nn(f("travExtra")),travTime:nn(f("travTime")),
   pm:f("pm")||"Yes",pmMethod:f("pmMethod")||"% of consulting",pmPct:filled(f("pmPct"))?nn(f("pmPct")):15,pmHrsWk:nn(f("pmHrsWk")),pmWeeks:nn(f("pmWeeks"))});
- S.groups=sg.map((g,i)=>{const c=A.groups[i]||{};return {name:gName(g),n:nn(g.n),sh:nn(g.sh),distinct:g.same==="Yes"&&i>0?"No":"Yes",pnOvr:nn(c.pnOvr)||"",rr:nn(c.rr),it:nn(c.it),tr:nn(c.tr),sun:c.sun||g.sun||"No",ppd:c.ppd&&c.ppd!=="Recommended"?nn(c.ppd):""}});
+ S.groups=sg.map((g,i)=>{const c=CR[i].c;return {name:gName(g),n:nn(g.n),sh:nn(g.sh),distinct:g.same==="Yes"&&i>0?"No":"Yes",pnOvr:nn(c.pnOvr)||"",rr:nn(c.rr),it:nn(c.it),tr:nn(c.tr),sun:c.sun||g.sun||"No",ppd:c.ppd&&c.ppd!=="Recommended"?nn(c.ppd):""}});
  S.pilotGroups=sg.map((g,i)=>({name:gName(g),n:nn(g.pn),sh:nn(g.psh||g.sh),rr:S.groups[i].rr,it:S.groups[i].it,tr:S.groups[i].tr,sun:S.groups[i].sun,ppd:""}));
  return compute();
 }
@@ -502,9 +537,9 @@ function summary(r){
   const code=btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({},A,{_when:when})))));
   L.push("","SME-CODE: "+code);return L.join("\n")}
  L.push("ACME HF PROPOSAL INTAKE \u2014 FINAL (SME + COMMERCIAL OPS) \u2014 "+when);
- if(!SME)L.push("","[SME answers not imported]");
+ if(!SME)L.push("","[SME answers not imported]");else if(OWN())L.push("","[No SME form: the study details below were entered by Comm Ops]");
  SCHEMA.sections.forEach(s=>{const qs=s.qs.filter(showOK);if(!qs.length)return;L.push("","== "+s.t.toUpperCase()+" ==");
-  qs.forEach(q=>{if(q.type==="groups"){(SME&&SME.groups||[]).filter(g=>g.type&&g.n).forEach((g,i)=>{const c=A.groups[i]||{};L.push(`Group ${i+1}: ${gName(g)} \u2014 ${g.n} required sessions (priced ${c.pnOvr?c.pnOvr+", set manually by Comm Ops":Math.ceil(g.n*1.2-1e-9)}), ${g.sh} hr, same workflow: ${g.same}, recruit $${c.rr||"?"}/pax, incentive $${c.it||"?"}/pax, travel $${c.tr||"?"}/pax, sessions/day ${c.ppd||"Recommended"}, Sunshine Act ${c.sun||g.sun||"No"}${trnTxt(g)}${finalVal("pilot")==="Yes"?`, pilot ${g.pn||0} at ${g.psh||g.sh} hr`:""}`)});return}
+  qs.forEach(q=>{if(q.type==="groups"){coRows().forEach((r,i)=>{const g=r.g,c=r.c;L.push(`Group ${i+1}: ${gName(g)} \u2014 ${g.n} required sessions (priced ${c.pnOvr?c.pnOvr+", set manually by Comm Ops":Math.ceil(g.n*1.2-1e-9)}), ${g.sh} hr, same workflow: ${g.same}, recruit $${c.rr||"?"}/pax, incentive $${c.it||"?"}/pax, travel $${c.tr||"?"}/pax, sessions/day ${c.ppd||"Recommended"}, Sunshine Act ${c.sun||g.sun||"No"}${trnTxt(g)}${finalVal("pilot")==="Yes"?`, pilot ${g.pn||0} at ${g.psh||g.sh} hr`:""}`)});return}
    if(q.type==="sizes"){L.push("Deliverable size:",...sizesTxt().map(x=>"  "+x));return}
    const v=finalVal(q.id);let tag="";
    if(q.o==="V"){const s=smeVal(q.id),o=A[q.id];tag=filled(o)&&fmtV(o)!==fmtV(s)?" (changed by Comm Ops)":!filled(s)?" (assumed)":"";tag+=A.verified[q.id]?" \u2713":""}
@@ -516,14 +551,14 @@ function summary(r){
   L.push(`Consulting subtotal: ${$$(r.cons)}`,`Facility: ${$$(r.fac)}`,`Recruitment: ${$$(r.rec)}`,`Pass-through: ${$$(r.pass)}`,`Study-only total incl. study-only PM (calculator): ${$$(r.grand)}`)}
  if(E2){const $$=v=>"$"+Math.round(v).toLocaleString("en-US");L.push("","== FULL PROPOSAL ESTIMATE (USD, draft) ==",...E2.lines.map(([k,v])=>`${k}: ${$$(v)}`),`Consulting subtotal: ${$$(E2.cons)}`);if(E2.fac||E2.rec||E2.pass)L.push(`Facility: ${$$(E2.fac)}`,`Recruitment: ${$$(E2.rec)}`,`Pass-through: ${$$(E2.pass)}`);L.push(`Project management (on all consulting): ${$$(E2.pm)}`,`GRAND TOTAL: ${$$(E2.grand)}`)}
  const m=missingList();if(m.length){L.push("","== STILL OPEN ==");m.forEach(x=>L.push("- "+x))}
- if(MODE==="co"&&finalVal("hasStudy")==="Yes"&&(A.extra||[]).length){L.push("","== ADDITIONAL STUDIES ==",...A.extra.map((x,i)=>`Study ${i+2}: ${x.type}${x.label?" \u2014 "+x.label:""}; groups: `+(x.groups.filter(g=>g.name&&nn(g.n)>0).map(g=>`${g.name} (${g.n} sessions, ${g.sh||1} hr, recruit ${g.rr||0}, incentive ${g.it||0}, travel ${g.tr||0})`).join("; ")||"none entered")))}
+ if(MODE==="co"&&finalVal("hasStudy")==="Yes"&&(A.extra||[]).length){L.push("","== ADDITIONAL STUDIES ==",...A.extra.map((x,i)=>`Study ${i+2}: ${x.type}${x.label?" \u2014 "+x.label:""}${Object.keys(xAns(x)).length>1?" [changed from study 1: "+Object.entries(xAns(x)).filter(([k])=>k!=="studyType").map(([k,v])=>QS[k].l+": "+(Array.isArray(v)?v.join(", "):v)).join("; ")+"]":""}; groups: `+(x.groups.filter(g=>g.name&&nn(g.n)>0).map(g=>`${g.name} (${g.n} sessions, ${g.sh||1} hr, recruit ${symOf(xCur(x))}${g.rr||0}, incentive ${symOf(xCur(x))}${g.it||0}, travel ${symOf(xCur(x))}${g.tr||0})`).join("; ")||"none entered")))}
  if(MODE==="co"){const f=finalVal,od=f("otherDelivs");const td={v:1,client:f("clientName")||"",project:f("projectName")||"",study:f("hasStudy")==="Yes",studyType:f("studyType")||"",studyDays:r?r.calDays:0,pilotDays:r&&r.C?r.C.pilotDays:0,pilot:f("pilot")==="Yes",irb:f("irb")||"None",recruit:r?r.rec>0:false,dry:nn(f("dry"))>0,hasTimeline:f("hasTimeline")||"No",tStart:f("tStart")||"",tEnd:f("tEnd")||"",tExec:f("tExec")||"",location:f("location")||"US",delivs:Array.isArray(od)?od:[],hfeVer:f("hfeVer")||"",ifuScope:f("ifuScope")||"",sizes:Object.fromEntries(selDelivs().map(d=>[d,SZ[sizeIdx(d)]]))};
   L.push("","TIMELINE-DATA: "+btoa(unescape(encodeURIComponent(JSON.stringify(td)))));
   const ans={};SCHEMA.sections.forEach(s=>s.qs.forEach(q=>{if(q.type!=="groups")ans[q.id]=finalVal(q.id)}));
-  const sg=(SME&&SME.groups||[]).filter(g=>g.type&&g.n).map((g,i)=>{const c=A.groups[i]||{};return {name:gName(g),n:g.n,sh:g.sh,same:g.same,trh:g.trh||"",dch:g.dch||"",pn:g.pn||"0",psh:g.psh||g.sh,pnOvr:c.pnOvr||"",rr:c.rr,it:c.it,tr:c.tr,ppd:c.ppd,sun:c.sun||g.sun||"No"}});
+  const sg=coRows().map(r=>{const g=r.g,c=r.c;return {name:gName(g),n:g.n,sh:g.sh,same:g.same,trh:g.trh||"",dch:g.dch||"",pn:g.pn||"0",psh:g.psh||g.sh,pnOvr:c.pnOvr||"",rr:c.rr,it:c.it,tr:c.tr,ppd:c.ppd,sun:c.sun||g.sun||"No"}});
   ans.delivSizes=Object.fromEntries(selDelivs().map(d=>[d,SZ[sizeIdx(d)]]));
   const pd={v:1,answers:ans,groups:sg,models:Object.fromEntries(dmIncluded().map(d=>[d,dmModel(d)])),sizes:Object.fromEntries(selDelivs().filter(d=>ODP_OF[d]).map(d=>[ODP_OF[d],sizeIdx(d)]))};
-  if(f("hasStudy")==="Yes"&&(A.extra||[]).length)pd.extraStudies=A.extra.map(x=>({label:x.label||"",...(nn(x.rlo)>0&&nn(x.rhi)>nn(x.rlo)?{range:{low:nn(x.rlo),high:nn(x.rhi)}}:{}),answers:{studyType:x.type},groups:x.groups.filter(g=>g.name&&nn(g.n)>0).map(g=>({name:g.name,n:g.n,sh:g.sh||"1",same:"No",rr:g.rr||"",it:g.it||"",tr:g.tr||""}))}));
+  if(f("hasStudy")==="Yes"&&(A.extra||[]).length)pd.extraStudies=A.extra.map(x=>({label:x.label||"",...(nn(x.rlo)>0&&nn(x.rhi)>nn(x.rlo)?{range:{low:nn(x.rlo),high:nn(x.rhi)}}:{}),answers:xAns(x),groups:x.groups.filter(g=>g.name&&nn(g.n)>0).map(g=>({name:g.name,n:g.n,sh:g.sh||"1",same:"No",rr:g.rr||"",it:g.it||"",tr:g.tr||""}))}));
   if((A.xo||{}).sme==="Yes")pd.smeReview=true;
   if(f("hasStudy")==="Yes"){const ss=(A.sites||[]).filter(x=>(x.name||"").trim());if(ss.length>1)pd.sites=ss.map(x=>({name:x.name.trim(),...(nn(x.share)>0?{share:nn(x.share)/100}:{})}))}
   if(f("hasStudy")==="Yes"&&A.xo){if(A.xo.phased==="Yes"){pd.phased=true;const pp=(A.xo.phases||[]).filter(x=>(x.items||[]).length).map(x=>({name:x.name||"",items:x.items}));if(pp.length)pd.phases=pp}const fo={};if((A.extra||[]).length)[["init","init"],["scr","scr"],["prep","prep"]].forEach(([k,o])=>{const v=nn(A.xo[k]);if(v>0)fo[o]=Math.min(1,v/100)});if(Object.keys(fo).length)pd.followOn=fo}
@@ -543,13 +578,13 @@ function missingList(){const m=[];
  SCHEMA.sections.forEach(s=>s.qs.forEach(q=>{if(!showOK(q))return;
   if(MODE==="sme"&&isReq(q)&&!answered(q))m.push(q.type==="groups"&&A.groups.some(g=>g.type&&g.n)?`${s.t}: User groups (training / decay length)`:`${s.t}: ${q.l}`);
   if(MODE==="co"){if(q.o==="C"&&!q.optional&&!answered(q))m.push(`${s.t}: ${q.l}`);
-   if(q.o==="S"&&q.type!=="groups"&&!q.optional&&!filled(smeVal(q.id))&&SME)m.push(`(SME left blank) ${q.l}`);
+   if(q.o==="S"&&q.type!=="groups"&&!q.optional&&!filled(smeVal(q.id))&&SME)m.push(OWN()?`${s.t}: ${q.l}`:`(SME left blank) ${q.l}`);
    if(q.type==="groups"&&!groupsCOok())m.push("User group rates (recruitment, incentive, travel)");
    if(q.type==="groups"&&SME&&!groupsTrnOk((SME.groups||[]).filter(g=>g.type&&g.n)))m.push("(SME left blank) Training / decay length for a user group")}}));return m}
 function refresh(){
  const secs=SCHEMA.sections.map(s=>({t:s.t,qs:s.qs.filter(q=>mine(q)&&showOK(q))})).filter(s=>s.qs.length);
  let tot=0,done=0;const steps=[];
- secs.forEach((s,i)=>{const req=s.qs.filter(q=>MODE==="sme"?isReq(q):((q.o==="C"&&!q.optional)||q.type==="groups"));const d=req.filter(answered).length;tot+=req.length;done+=d;const ok=d===req.length;
+ secs.forEach((s,i)=>{const req=s.qs.filter(q=>MODE==="sme"?isReq(q):(isReq(q)||q.type==="groups"));const d=req.filter(answered).length;tot+=req.length;done+=d;const ok=d===req.length;
   const st=document.getElementById("st_"+(i+1));if(st){st.textContent=req.length?(ok?"Done":`${d}/${req.length} required`):"Optional";st.className="state"+(ok&&req.length?" done":"")}
   steps.push(`<li><a href="#sec_${i+1}"><span>${i+1}. ${esc2(s.t)}</span><span class="tick${ok?" done":""}">${req.length?(ok?"\u2713":d+"/"+req.length):"\u2013"}</span></a></li>`)});
  document.getElementById("steps").innerHTML=steps.join("");
@@ -578,6 +613,7 @@ document.addEventListener("click",e=>{const t=e.target;
  const gd=t.closest("[data-gdel]");if(gd){A.groups.splice(+gd.dataset.gdel,1);if(!A.groups.length)A.groups.push(blankGroup());render();return}
  if(t.id==="copy"){const ta=document.getElementById("out"),tt=document.getElementById("toast");const ok=()=>{tt.textContent=MODE==="sme"?"Copied. Send it to Commercial Ops.":"Copied. Paste it to Claude.";setTimeout(()=>tt.textContent="",3500)};
   try{navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.focus();ta.select();tt.textContent="Press Ctrl+C / Cmd+C to copy."})}catch(_){ta.focus();ta.select();tt.textContent="Press Ctrl+C / Cmd+C to copy."}return}
+ if(t.id==="ownSme"){A._own=true;SME=A;if(!(A.groups||[]).length)A.groups=[blankGroup()];render();window.scrollTo(0,0);return}
  if(t.id==="doImport"){const raw=document.getElementById("imp").value,m=raw.match(/SME-CODE:\s*([A-Za-z0-9+/=]+)/);const er=document.getElementById("impErr");
   if(!m){er.textContent="No SME-CODE line found. Paste the SME's full copied text.";return}
   let NEW;try{NEW=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(_){er.textContent="That code couldn't be read. Ask the SME to copy again.";return}
@@ -588,19 +624,28 @@ document.addEventListener("click",e=>{const t=e.target;
 });
 function rr(id){if(STRUCT.includes(id)){const y=window.scrollY;render();window.scrollTo(0,y)}else{document.querySelectorAll(`.chip[data-q="${id}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===(MODE==="co"&&QS[id].o==="V"?finalVal(id):A[id])));document.querySelectorAll(`input[data-combo][data-t="${id}"]`).forEach(i=>{i.value=QS[id].opts.includes(A[id])?"":cleanAmt(A[id])});document.querySelectorAll(`.chip[data-m="${id}"]`).forEach(b=>b.setAttribute("aria-pressed",(A[id]||[]).includes(b.dataset.v)));refresh()}}
 document.addEventListener("change",e=>{const t=e.target;
- if(t.dataset.pnov){const g=A.groups[+t.dataset.cg],sg=(SME&&SME.groups||[]).filter(x=>x.type&&x.n)[+t.dataset.cg],c=cleanAmt(t.value),auto=sg?Math.ceil(sg.n*1.2-1e-9):0;g.pnOvr=(c===""||+c<1||+c===auto)?"":String(Math.round(+c));t.value=g.pnOvr;refresh();return}
+ if(t.dataset.pnov){const g=A.groups[+t.dataset.cg],sg=OWN()?A.groups[+t.dataset.cg]:(SME&&SME.groups||[]).filter(x=>x.type&&x.n)[+t.dataset.cg],c=cleanAmt(t.value),auto=sg?Math.ceil(sg.n*1.2-1e-9):0;g.pnOvr=(c===""||+c<1||+c===auto)?"":String(Math.round(+c));t.value=g.pnOvr;refresh();return}
  if((t.dataset.amt||t.value==="__other")&&(t.dataset.g!==undefined||t.dataset.cg!==undefined)){const at=t.dataset.g!==undefined?"g":"cg",gi=+t.dataset[at],f=t.dataset.f,g=A.groups[gi];
   if(t.value==="__other"){g[f+"_c"]=true;g[f]="";const y=window.scrollY;render();window.scrollTo(0,y);const n=document.querySelector(`input[data-${at}="${gi}"][data-f="${f}"]`);if(n)n.focus();return}
   const c=cleanAmt(t.value);g[f]=c;t.value=c;t.placeholder=c===""?"numbers only":"number";if(f==="sh"&&!g._pshEdited)g.psh=c;if(f==="psh")g._pshEdited=true;refresh();return}
  if(t.dataset.sz){A.delivSizes=A.delivSizes||{};if(t.value)A.delivSizes[t.dataset.sz]=t.value;else delete A.delivSizes[t.dataset.sz];if(MODE==="co")render();else refresh()}
  else if(t.dataset.s){A[t.dataset.s]=t.value;if(["urraRows","hfeVer","ifuScope","protoCx","onbLevel","pmPct","pmHrsWk","pmWeeks"].includes(t.dataset.s)&&MODE==="co")render();else refresh()}
- else if(t.dataset.g){const g=A.groups[+t.dataset.g];g[t.dataset.f]=t.value;if(t.dataset.f==="sh"&&!g._pshEdited)g.psh=t.value;if(t.dataset.f==="psh")g._pshEdited=true;if(t.dataset.f==="type")render();else refresh()}
+ else if(t.dataset.g){const g=A.groups[+t.dataset.g];g[t.dataset.f]=t.value;if(t.dataset.f==="sh"&&!g._pshEdited)g.psh=t.value;if(t.dataset.f==="psh")g._pshEdited=true;if(t.dataset.f==="type"||(OWN()&&t.dataset.f==="n"))render();else refresh()}
  else if(t.dataset.cg){const g=A.groups[+t.dataset.cg],f=t.dataset.f;
   if(t.value==="__other"){g[f+"_c"]=true;g[f]="";const y=window.scrollY;render();window.scrollTo(0,y);const n=document.querySelector(`input[data-cg="${t.dataset.cg}"][data-f="${f}"]`);if(n)n.focus();return}
   if(t.dataset.amt){const c=cleanAmt(t.value);g[f]=c;t.value=c;if(c==="")t.placeholder="numbers only"}
   else g[f]=t.value;refresh()}
  else if(t.dataset.combo){const id=t.dataset.t,c=cleanAmt(t.value);if(t.value.trim()===""){if(!QS[id].opts.includes(A[id]))A[id]=""}else{A[id]=fmtLike(QS[id].opts,t.value);t.value=c;if(c==="")t.placeholder="numbers only"}rr(id)}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.pnov){const c=cleanAmt(t.value);A.groups[+t.dataset.cg].pnOvr=(c===""||+c<1)?"":String(Math.round(+c));refresh()}else if(t.dataset.amt&&(t.dataset.g!==undefined||t.dataset.cg!==undefined)){const at=t.dataset.g!==undefined?"g":"cg",g=A.groups[+t.dataset[at]],f=t.dataset.f;g[f]=cleanAmt(t.value);if(f==="sh"&&!g._pshEdited)g.psh=g[f];refresh()}else if(t.dataset.combo){A[t.dataset.t]=fmtLike(QS[t.dataset.t].opts,t.value);refresh()}else if(t.dataset.t){A[t.dataset.t]=t.value;refresh()}else if(t.dataset.g&&t.dataset.f==="other"){A.groups[+t.dataset.g].other=t.value;refresh()}});
+
+/* ---------- additional-study context: the form's own handlers run against that study's answers ---------- */
+const _render=render,_refresh=refresh,_rr=rr;
+render=function(){ctxReset();return _render()};
+refresh=function(){ctxReset();return _refresh()};
+rr=function(id){if(CTX!=null){const y=window.scrollY;ctxReset();_render();window.scrollTo(0,y);return}return _rr(id)};
+["click","change","input"].forEach(ev=>document.addEventListener(ev,e=>{const w=e.target&&e.target.closest&&e.target.closest(".xq");if(w&&MODE==="co")ctxSet(+w.dataset.xq)},true));
+["click","change","input"].forEach(ev=>document.addEventListener(ev,()=>ctxReset()));
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.xui!==undefined&&MODE==="co"){const x=(A.extra||[])[+d.dataset.xi];if(x){x.ui=x.ui||{};x.ui[d.dataset.xui]=d.open;saveA()}}},true);
 /* ---------- page text ---------- */
 if(MODE==="sme"){document.getElementById("stepLbl").textContent="Step 1 of 2 \u00b7 SME";document.getElementById("h1").textContent="Proposal Intake: SME Form";
  document.getElementById("subTxt").textContent="Answer the study questions. When done, copy your answers and send them to Commercial Ops.";
