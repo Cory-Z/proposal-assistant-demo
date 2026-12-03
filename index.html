@@ -77,7 +77,7 @@
     </section>
 <section class="home-section">
     <h2 class="home-section-title">Proposal process tools</h2>
-    <p class="home-section-sub">Got a new RFQ? Start there. Then follow in order: SME intake, then Comm Ops intake. The rest support pricing and timelines.</p>
+    <p class="home-section-sub">Got a new RFQ? Start there. Then follow in order: SME intake (optional), then Comm Ops intake. The rest support pricing and timelines.</p>
     <div class="card-grid">
 <button class="big-card" type="button" data-tool="tool-rfq-start.html" data-title="Start from an RFQ">
         <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
@@ -89,13 +89,13 @@
         <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>
         <span class="card-accent"></span>
         <span class="card-title">SME intake</span>
-        <span class="card-desc">Step 1: the SME answers study scope and design questions, then copies the result for Comm Ops</span>
+        <span class="card-desc">Step 1 (optional): the SME answers study scope and design questions, then copies the result for Comm Ops. No SME? Skip it.</span>
       </button>
 <button class="big-card" type="button" data-tool="tool-comm-ops-intake.html" data-title="Comm Ops intake">
         <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>
         <span class="card-accent"></span>
         <span class="card-title">Comm Ops intake</span>
-        <span class="card-desc">Step 2: import the SME answers, add commercial inputs, and copy the final answers for Claude</span>
+        <span class="card-desc">Step 2: import the SME answers (or answer the study questions yourself), add commercial inputs, and copy the final answers for Claude</span>
       </button>
 <button class="big-card" id="btn-pricing-calc" type="button">
   <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
@@ -164,7 +164,7 @@
   <section id="view-draft" class="view" hidden>
     <button class="back-link" id="back-from-draft" type="button">&larr; Back</button>
     <h1>Draft a proposal</h1>
-    <p class="login-desc">This builds the prompt for the drafting skill in Cowork. Complete the SME intake and the Comm Ops intake first: the skill uses their final answers to price the proposal and build the draft.</p>
+    <p class="login-desc">This builds the prompt for the drafting skill in Cowork. Complete the Comm Ops intake first (and the SME intake, unless Comm Ops answered the study questions themselves): the skill uses their final answers to price the proposal and build the draft.</p>
     <p class="login-desc">Starting from a new RFQ? Use <a href="#" id="draft-to-rfq">Start from an RFQ</a> first: it summarizes the RFQ, pre-fills the SME intake and drafts the questions for the client.</p>
     <p class="login-desc">Working on it now? <a href="#" id="draft-to-schedule">Add it to the team schedule</a> so the due date is visible, and use <b>Mark as sent</b> there when it goes out to schedule the client follow-up.</p>
     <form id="draft-form">
