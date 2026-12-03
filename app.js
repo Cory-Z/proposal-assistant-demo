@@ -1515,7 +1515,7 @@ const GUIDE_STEPS = [
   { id: 'commops', short: 'Comm Ops', title: 'Comm Ops intake', who: 'Comm Ops',
     desc: 'Comm Ops imports the SME answers (or clicks "Skip the SME form" and answers the study questions there), adds the commercial inputs, and copies the final answers for Claude.',
     open: () => openTool('tool-comm-ops-intake.html', 'Comm Ops intake'), btn: 'Open the Comm Ops intake' },
-  { id: 'check', short: 'Check (optional)', title: 'Check similar proposals, pricing or the timeline', who: 'Proposal writer', optional: true,
+  { id: 'check', short: 'Check', title: 'Check similar proposals, pricing or the timeline', who: 'Proposal writer', optional: true,
     desc: 'Find similar past proposals, check a number in the pricing calculator, or build a timeline. Skip this if you do not need it.',
     open: () => showView('search'), btn: 'Find similar proposals' },
   { id: 'draft', short: 'Draft', title: 'Draft in Cowork', who: 'Proposal writer',
