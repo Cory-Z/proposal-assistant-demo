@@ -1542,9 +1542,15 @@ function guideStatus(s) {
   const next = req.find((st) => !s.done.includes(st.id));
   return { total: req.length, doneReq, next, complete: !next };
 }
+// Which step is highlighted by default: the first step not done after the last one that is done, so a new RFQ starts on step 1 (optional steps included, to encourage them) and nobody is sent back to optional steps they already moved past.
+function guideDefaultStep(s) {
+  let last = -1;
+  GUIDE_STEPS.forEach((x, i) => { if (s.done.includes(x.id)) last = i; });
+  return GUIDE_STEPS.find((x, i) => i > last && !s.done.includes(x.id)) || null;
+}
 function guideProgressHTML(s) {
   const st = guideStatus(s);
-  const firstOpen = GUIDE_STEPS.find((x) => !x.optional && !s.done.includes(x.id));
+  const firstOpen = guideDefaultStep(s);
   const segs = GUIDE_STEPS.map((x, i) => {
     const cls = ['gp-seg'];
     if (s.done.includes(x.id)) cls.push('done'); else if (firstOpen && firstOpen.id === x.id) cls.push('cur');
@@ -1563,7 +1569,7 @@ function renderGuide() {
   const s = guideLoad();
   const st = guideStatus(s);
   document.getElementById('guide-progress').innerHTML = guideProgressHTML(s);
-  const focus = GUIDE_STEPS.find((x) => x.id === guideFocusId) || st.next || GUIDE_STEPS[GUIDE_STEPS.length - 1];
+  const focus = GUIDE_STEPS.find((x) => x.id === guideFocusId) || guideDefaultStep(s) || st.next || GUIDE_STEPS[GUIDE_STEPS.length - 1];
   list.innerHTML = GUIDE_STEPS.map((x, i) => `
     <span class="gchip${s.done.includes(x.id) ? ' done' : ''}${x.id === focus.id ? ' focus' : ''}${x.optional ? ' opt' : ''}">
       <input type="checkbox" id="gs-${x.id}" data-step="${x.id}" ${s.done.includes(x.id) ? 'checked' : ''} aria-label="Step ${i + 1}, ${redactEscapeHtml(x.title)}, done">
