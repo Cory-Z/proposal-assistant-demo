@@ -1507,7 +1507,7 @@ function refreshHomeScheduleNudge() {
 const GUIDE_KEY = 'clariproGuideV1';
 const GUIDE_STEPS = [
   { id: 'rfq', short: 'RFQ', title: 'Start from the RFQ', who: 'Proposal writer',
-    desc: 'Paste or attach the RFQ in Claude (Cowork). You get a summary, a pre-filled SME intake line, questions for the client, a draft email, early flags and a suggested effort level.',
+    desc: 'Optional, but recommended: it saves the most time. Paste or attach the RFQ in Claude (Cowork). You get a summary, a pre-filled SME intake line, questions for the client, a draft email, early flags and a suggested effort level.',
     open: () => openTool('tool-rfq-start.html', 'Start from an RFQ'), btn: 'Open Start from an RFQ' },
   { id: 'sme', short: 'SME intake (optional)', title: 'SME intake', who: 'SME', optional: true,
     desc: 'The SME pastes the RFQ-PREFILL line, checks every pre-filled answer, answers the rest, and copies the result. Skip this if there is no SME input: Comm Ops can answer the study questions in the Comm Ops intake instead.',
