@@ -41,6 +41,7 @@ h1{font:600 1.45rem/1.2 var(--f-display);color:var(--navy);margin:0}
 .badge{font:700 .68rem var(--f-body);letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:1px 6px;white-space:nowrap}
 .b-req{background:var(--req-bg);color:var(--req-fg)}.b-opt{background:var(--opt-bg);color:var(--opt-fg)}.b-co{background:var(--co-bg);color:var(--co-fg)}
 .hint{font-size:.83rem;color:var(--muted);margin-top:-2px}
+.rfqn{font-size:.84rem;color:#196972;background:#EFFAFB;border-left:3px solid #F4B782;padding:5px 9px;border-radius:4px;margin:6px 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .xsin{background:var(--input);color:var(--fg);border:1px solid var(--input-line);border-radius:4px;padding:5px 8px;font:inherit}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 12px;font:inherit;font-size:.9rem;cursor:pointer}
@@ -315,7 +316,7 @@ function badge(q){if(CTX!=null)return "";if(MODE==="sme"||(OWN()&&q.o!=="C"))ret
  return q.o==="C"?'<span class="badge b-co">Comm Ops \u00b7 required</span>':'<span class="badge b-opt">Verify SME input</span>'}
 function chipsHTML(q,v,assumed){return `<div class="chips">${q.opts.map(o=>`<button type="button" class="chip${assumed===o&&!filled(v)?" assumed":""}" data-q="${q.id}" data-v="${esc2(o)}" aria-pressed="${v===o}">${esc2(o)}</button>`).join("")}</div>`}
 function qHTML(q){
- const hint=q.h?`<div class="hint">${esc2(q.h)}</div>`:"";
+ const hint=(q.h?`<div class="hint">${esc2(q.h)}</div>`:"")+rfqNote(q.id);
  const lab=`<div class="lab" id="lab_${q.id}">${esc2(q.l)} ${badge(q)}</div>`;
  if(q.type==="groups")return MODE==="sme"?smeGroupsHTML(q):(OWN()?smeGroupsHTML(q)+coGroupsHTML(q):coGroupsHTML(q));
  if(q.type==="sizes"){const vf=(MODE==="co")?`<div class="chips"><button type="button" class="chip" data-ver="${q.id}" aria-pressed="${!!A.verified[q.id]}">\u2713 Verified</button></div>`:"";return sizesHTML(q,lab,hint,vf)}
@@ -335,7 +336,7 @@ function qHTML(q){
 const opt=(arr,v,ph)=>(ph?`<option value="">${ph}</option>`:"")+arr.map(o=>`<option value="${esc2(o)}"${String(v)===String(o)?" selected":""}>${esc2(o)}</option>`).join("");
 function smeGroupsHTML(q){
  const cols=SCHEMA.groupCols.filter(c=>c.o!=="C");const pilot=finalVal("pilot")==="Yes";
- return `<div class="q"><div class="lab">User groups <span class="badge b-req">Required</span></div><div class="hint">One row per intended user group. Required sessions = completed sessions needed; recruiting adds 20% automatically (15 \u2192 18). Session length = study session only; enter training and decay separately (0 if none).</div>
+ return `<div class="q"><div class="lab">User groups <span class="badge b-req">Required</span></div>${rfqNote("groups")}<div class="hint">One row per intended user group. Required sessions = completed sessions needed; recruiting adds 20% automatically (15 \u2192 18). Session length = study session only; enter training and decay separately (0 if none).</div>
  <div class="tbl"><table><thead><tr>${cols.filter(c=>gcShow(c,pilot)).map(c=>`<th>${esc2(c.l)}${c.o==="V"?" (optional)":""}</th>`).join("")}<th></th></tr></thead><tbody>${A.groups.map((g,i)=>`<tr>${cols.filter(c=>gcShow(c,pilot)).map(c=>{
   if(c.id==="other")return `<td><input type="text" data-g="${i}" data-f="other" value="${esc2(g.other)}" ${g.type==="Other"?"":"disabled"} placeholder="${g.type==="Other"?"Name":"\u2014"}" aria-label="Other name"></td>`;
   const val=c.id==="psh"?(g.psh||g.sh):g[c.id];
@@ -391,13 +392,34 @@ function gcPanel(){const el=document.getElementById("gcPanel");if(!el)return;
   const rg=a=>a.length?`${fm(Math.min(...a))}\u2013${fm(Math.max(...a))} (median ${fm(gcMed(a))})`:"n/a";
   return `<li><b>${esc2(nm)}</b> \u2014 ${gm.broad?`<i>no exact match; showing all "${esc2(gm.broad)}" groups</i> \u2014 `:""}${ids.length} past proposal${ids.length>1?"s":""}: recruitment ${rg(rr)}; incentive ${rg(ii)}. Most recent: ${recent.map(x=>`<a href="${esc2(x.url)}" target="_blank" rel="noopener">${esc2(x.id)}</a> (${esc2((x.date||"?").slice(0,7))}: ${x.rec?"recruit "+fm(x.rec):""}${x.rec&&x.inc?", ":""}${x.inc?"incentive "+fm(x.inc):""}${x.hrs?", "+x.hrs+" h session":""})`).join("; ")}</li>`}).join("");
  el.innerHTML=`<div style="margin-top:10px"><b>Starting points from past proposals</b> (per participant, ${cur}; a guide only, not a quote)<ul style="margin:6px 0 0 18px">${rows}</ul><div>Rates change with session length, training, location and how hard the group is to recruit. Check the linked proposals, and ask for a vendor quote for rare groups. Generated ${esc2((GCD.generated||"")+"")}.</div></div>`}
+/* ---------- RFQ-PREFILL (Comm Ops, when the SME form is skipped): fills what the RFQ states, marks those answers for checking ---------- */
+let RFQ_MSG="";
+const rfqNote=id=>{const r=OWN()&&CTX==null&&A&&A._rfq;if(!r||!(r.ids||[]).includes(id))return "";const n=(r.notes||{})[id];return `<div class="rfqn"><b>Pre-filled from the RFQ. Please check this answer.</b>${n?" RFQ: "+esc2(n):""}</div>`};
+function applyRfq(P){
+ const ids=[],skipped=[];const ans=P.answers||{};
+ Object.keys(ans).forEach(id=>{const q=QS[id];if(!q||!(q.o==="S"||q.o==="V")||q.type==="groups"||q.type==="sizes"||["smeLead","smes"].includes(id)){skipped.push(id);return}
+  const v=ans[id];
+  if(q.type==="text"){if(String(v||"").trim()){A[id]=String(v).trim();ids.push(id)}return}
+  if(q.type==="multi"){const g=(Array.isArray(v)?v:[v]).filter(x=>(q.opts||[]).includes(x));if(g.length){A[id]=g;ids.push(id)}else skipped.push(id);return}
+  if((q.opts||[]).includes(v)){A[id]=v;ids.push(id)}
+  else if(isNumQ(q)&&okAmt(v)){A[id]=fmtLike(q.opts,v);ids.push(id)}
+  else skipped.push(id)});
+ const gcOpts=id=>GC[id].opts||[];const gs=[];
+ (P.groups||[]).forEach(r=>{if(!r||!r.n||!okAmt(r.n))return;const g=blankGroup();
+  if(gcOpts("type").includes(r.type)){g.type=r.type;if(r.type==="Other")g.other=String(r.other||"Other").slice(0,60)}else{g.type="Other";g.other=String(r.other||r.type||"Other").slice(0,60)}
+  g.n=cleanAmt(r.n);if(okAmt(r.sh))g.sh=cleanAmt(r.sh);g.psh=g.sh;
+  ["trh","dch","pn"].forEach(f=>{if(okAmt(r[f]))g[f]=cleanAmt(r[f])});
+  ["same","sun"].forEach(f=>{if(["Yes","No"].includes(r[f]))g[f]=r[f]});gs.push(g)});
+ if(gs.length){A.groups=gs;ids.push("groups")}
+ A._rfq={ids,notes:P.notes||{}};
+ return {filled:ids.length,skipped:skipped.length}}
 function importHTML(){
- if(OWN())return `<section class="card" id="sec_import"><h2><span class="num">0</span>Study details entered here<span class="state done">No SME form</span></h2><div class="qs import">
- <div class="hint">You are answering the SME questions (study type, user groups, design, conduct and report) in this form, so no SME form is needed. The questions marked Required below are the ones an SME would normally answer. If an SME later sends a form, paste it here instead (this clears what you entered).</div>
- <textarea id="imp" aria-label="Paste SME answers" placeholder="Optional: paste an SME's copied answers here instead"></textarea>
- <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn" id="doImport">Import SME answers instead</button><span class="err" id="impErr"></span></div></div></section>`;
+ if(OWN())return `<section class="card" id="sec_import"><h2><span class="num">0</span>Study details entered here<span class="state done">${A._rfq?"Filled from RFQ":"No SME form"}</span></h2><div class="qs import">
+ <div class="hint">You are answering the SME questions (study type, user groups, design, conduct and report) in this form, so no SME form is needed. The questions marked Required below are the ones an SME would normally answer. <b>Have an RFQ-PREFILL line from Claude?</b> Paste it below and click Fill from RFQ: it fills in what the RFQ states and marks those answers for you to check. If an SME later sends a form, paste their text (it ends with an SME-CODE line) in the same box instead (this clears what you entered).</div>
+ <textarea id="imp" aria-label="Paste the RFQ-PREFILL line or the SME's copied answers" placeholder="Paste the RFQ-PREFILL line from Claude here (or an SME's copied answers)"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="doImport">Fill from RFQ / import</button><span class="err" id="impErr"></span>${RFQ_MSG?`<span class="toast">${esc2(RFQ_MSG)}</span>`:""}</div></div></section>`;
  return `<section class="card" id="sec_import"><h2><span class="num">0</span>Import the SME's answers<span class="state${SME?" done":""}">${SME?"Imported":"Needed"}</span></h2><div class="qs import">
- <div class="hint">Paste everything the SME copied from the SME form (it ends with an <b>SME-CODE</b> line), then click Import.</div>
+ <div class="hint">Paste everything the SME copied from the SME form (it ends with an <b>SME-CODE</b> line), then click Import. If you only have an <b>RFQ-PREFILL</b> line from Claude, paste that instead: the form then switches to answering the study questions here.</div>
  <textarea id="imp" aria-label="Paste SME answers" placeholder="Paste the SME's copied answers here"></textarea>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="doImport">Import</button><span class="err" id="impErr"></span>${SME?`<span class="toast">Imported ${esc2(SME._when||"")}${SME.clientName?" \u00b7 "+esc2(SME.clientName):""}</span>`:""}</div>
  ${SME?"":`<div class="hint" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">No SME input on this one? <button type="button" class="btn" id="ownSme">Skip the SME form and answer the study questions here</button></div>`}</div></section>`}
@@ -614,8 +636,13 @@ document.addEventListener("click",e=>{const t=e.target;
  if(t.id==="copy"){const ta=document.getElementById("out"),tt=document.getElementById("toast");const ok=()=>{tt.textContent=MODE==="sme"?"Copied. Send it to Commercial Ops.":"Copied. Paste it to Claude.";setTimeout(()=>tt.textContent="",3500)};
   try{navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.focus();ta.select();tt.textContent="Press Ctrl+C / Cmd+C to copy."})}catch(_){ta.focus();ta.select();tt.textContent="Press Ctrl+C / Cmd+C to copy."}return}
  if(t.id==="ownSme"){A._own=true;SME=A;if(!(A.groups||[]).length)A.groups=[blankGroup()];render();window.scrollTo(0,0);return}
- if(t.id==="doImport"){const raw=document.getElementById("imp").value,m=raw.match(/SME-CODE:\s*([A-Za-z0-9+/=]+)/);const er=document.getElementById("impErr");
-  if(!m){er.textContent="No SME-CODE line found. Paste the SME's full copied text.";return}
+ if(t.id==="doImport"){const raw=document.getElementById("imp").value,m=raw.match(/SME-CODE:\s*([A-Za-z0-9+/=]+)/),rf=raw.match(/RFQ-PREFILL:\s*(\{.*\})/);const er=document.getElementById("impErr");
+  if(!m&&rf){let P;try{P=JSON.parse(rf[1])}catch(_){er.textContent="That line couldn't be read. Ask Claude to give the RFQ-PREFILL line again, on one line.";return}
+   const hadWork=!!(SME&&!OWN())||filled(A.deviceType)||filled(A.hasStudy)||(A.groups||[]).some(g=>g.type&&g.n);
+   if(hadWork&&!confirm("Filling from an RFQ clears everything already on this page (the previous proposal's answers) and starts clean, answering the study questions here. Continue?"))return;
+   A=fresh();A._own=true;SME=A;A.groups=[blankGroup()];
+   const r=applyRfq(P);RFQ_MSG=`Filled ${r.filled} answer${r.filled===1?"":"s"} from the RFQ${r.skipped?` (${r.skipped} could not be used)`:""}. Check each marked answer.`;render();window.scrollTo(0,0);return}
+  if(!m){er.textContent="No SME-CODE or RFQ-PREFILL line found. Paste the SME's full copied text, or the whole RFQ-PREFILL line from Claude.";return}
   let NEW;try{NEW=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(_){er.textContent="That code couldn't be read. Ask the SME to copy again.";return}
   const had=!!SME||(A.groups||[]).some(g=>g.type&&g.n)||Object.keys(A).some(k=>!["groups","verified"].includes(k)&&!k.startsWith("_")&&((Array.isArray(A[k])&&A[k].length)||(typeof A[k]==="string"&&A[k]!==""&&!["Fixed fee","No"].includes(A[k]))));
   if(had&&!confirm("Importing a new SME intake clears everything already on this page (the previous proposal's answers) and starts clean. Continue?"))return;
