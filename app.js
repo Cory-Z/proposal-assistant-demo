@@ -1875,7 +1875,7 @@ function renderRateCard() {
   const tables = RATE_CARD_V335.map(g => `<div class="rate-table-wrap"><table class="rate-table"><caption>${g[0]}</caption><thead><tr><th>Item</th><th>Rate (USD)</th></tr></thead><tbody>${g[1].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>`).join('');
   const roleRows = (typeof RATE_CARD_ROWS !== 'undefined' ? RATE_CARD_ROWS.slice(1) : []).map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
   box.innerHTML = `
-    <div class="rate-card-note">These are the default rates in the Study Pricing Calculator (demo rates), which the Comm Ops intake and the Word SOW builder also use. The calculator prices in USD only. GBP and EUR are not modelled in this demo. Rates edited inside the calculator apply only in that browser.</div>
+    <div class="rate-card-note">These are the default rates in the Study Pricing Calculator (demo rates), which the Comm Ops intake and the Word SOW builder also use. The calculator has USD, GBP and EUR buttons. GBP and EUR hourly rates come from the rate card; the other built-in fixed fees are the USD amounts scaled by the hourly-rate ratio, so treat them as estimates and have GBP or EUR figures checked before they go in a proposal. Rates edited inside the calculator apply only in that browser.</div>
     ${tables}
     <div class="rate-table-wrap"><table class="rate-table"><caption>Role rate card (reference only; the calculator does not price these roles)</caption><thead><tr><th>Role</th><th>USD</th><th>GBP</th><th>EUR</th></tr></thead><tbody>${roleRows}</tbody></table></div>`;
 }
