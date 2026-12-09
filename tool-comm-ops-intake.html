@@ -105,7 +105,7 @@ const RATES_DEFAULT={Rate:176,DayHrs:8,RecRate:80,FacRate:120,SessWindow:6.5,Con
  ProtoFormBase:4800,ProtoFormAdd:800,ProtoVSBase:6400,ProtoVSAdd:800,ProtoRevFormBase:1600,ProtoRevFormAdd:800,ProtoRevVSBase:2400,ProtoRevVSAdd:800,
  DSCreate:1200,DSReview:600,ModBase:1600,ModPerHr:400,LogHrs:1,DemoHrs:2,HFDays:3,IRBExp:2000,IRBFull:4720,DBFee:1200,AnalysisRatio:2,
  QSDays:2,PMMin:4000,PMRate:176,Markup:0.10,MarkupRound:200,OverRecruit:0.2,PrepAdj:0.9,RepFixed:8000,RepPax:320,RepLen:108,RepCritS:800,RepCritM:2400,RepUES:52,RepUEM:160,RepTmpl:1600,
- FacilityDay:1600,TrainRoomDay:500,AdminFee:20,SunshineFee:60,Subsist:100,Hotel:200,Flight:480};
+ FacilityDay:1600,TrainRoomDay:500,AdminFee:20,AdminFee2:40,AdminFee3:80,AdminCut1:400,AdminCut2:2000,SunshineFee:60,Subsist:100,Hotel:200,Flight:480};
 const RATE_LABELS={Rate:"Consultant $/hr",DayHrs:"Hours per day",RecRate:"Recruitment $/hr (assumed)",FacRate:"Facilitator $/hr",SessWindow:"Session hrs per study day",ConductUplift:"Conduct uplift \u00d7",ReviewPct:"Review % of creation (assumed)",CogHrs:"Cognitive bias training hrs (assumed)",
  OnbPeople:"Onboarding staff per team",OnbStd:"Onboarding days/person (standard)",OnbCx:"Onboarding days/person (complex)",OnbVC:"Onboarding days/person (very complex)",OnbRound:"Onboarding round-up to $",
  ScrSolidC:"Screener hrs: solid draft, consultant",ScrSolidR:"Screener hrs: solid draft, recruitment",ScrPoorC:"Screener hrs: poor draft, consultant",ScrPoorR:"Screener hrs: poor draft, recruitment",AgrBase:"Agreement hrs: first group",AgrAdd:"Agreement hrs: each extra group",
@@ -113,7 +113,7 @@ const RATE_LABELS={Rate:"Consultant $/hr",DayHrs:"Hours per day",RecRate:"Recrui
  DSCreate:"Data sheets create /session-hr/group",DSReview:"Data sheets review /session-hr/group",ModBase:"Moderator script base /group",ModPerHr:"Moderator script per extra hr",LogHrs:"Article log hrs /group",DemoHrs:"Demographics hrs /group",
  HFDays:"High-fidelity model days",IRBExp:"Expedited IRB",IRBFull:"Full Convened IRB",DBFee:"Database fee",AnalysisRatio:"Analysis hrs per video hr",QSDays:"Quality systems days (vs)",
  PMMin:"PM minimum",PMRate:"PM $/hr (time-based, assumed)",Markup:"Task markup (hour/day-rate tasks)",MarkupRound:"Round marked-up tasks to $",OverRecruit:"Over-recruit buffer (worst case)",PrepAdj:"Study prep adjustment (90% = \u221210%)",RepFixed:"Report: fixed cost",RepPax:"Report: per priced participant",RepLen:"Report: per participant-hour over 1 hr",RepCritS:"Report: critical tasks Standard",RepCritM:"Report: critical tasks Many",RepUES:"Report: RCA Standard /participant",RepUEM:"Report: RCA Many /participant",RepTmpl:"Report: first-time template (assumed)",
- FacilityDay:"Facility $/day",TrainRoomDay:"Training room $/day",AdminFee:"Admin fee /participant",SunshineFee:"Sunshine Act /participant",Subsist:"Subsistence /person/day",Hotel:"Hotel /person/night",Flight:"Flight /person"};
+ FacilityDay:"Facility $/day",TrainRoomDay:"Training room $/day",AdminFee:"Payment admin fee /participant (incentive + travel/bonus up to $400)",AdminFee2:"Payment admin fee /participant ($401\u2013$2,000)",AdminFee3:"Payment admin fee /participant (over $2,000)",AdminCut1:"Admin fee tier 1 limit ($)",AdminCut2:"Admin fee tier 2 limit ($)",SunshineFee:"Sunshine Act /participant",Subsist:"Subsistence /person/day",Hotel:"Hotel /person/night",Flight:"Flight /person"};
 /* Report hours per unit: [PowerPoint, Word, Word + PPT]. PROPOSED starting points. */
 const RPR_DEFAULT={Base:[8,16,22],Group:[4,8,10],Sess:[0.75,1.25,1.5],Len:[0.25,0.25,0.25],Tmpl:[8,8,8],Round:[4,8,10]};
 /* Tiered report components: hours for [Few, Standard, Many]. */
@@ -221,13 +221,13 @@ function compute(){
  L.qs=isVS?mu(R.QSDays*dayRate):0;L.close=mu((isVS?2:1)*dayRate);
  const cons=L.onb+L.hf+L.scr+L.irb+L.prep+L.pilot+L.conduct+L.cog+L.facil+L.analysis+L.report+L.qs+L.close;
  const atCM=(S.studySite||"Acme HF facility")==="Acme HF facility";L.facility=atCM?(sessDays+C.pilotDays)*R.FacilityDay:0;L.train=atCM&&S.train==="Yes"?(sessDays+C.pilotDays)*R.TrainRoomDay:0;
- L.init=S.initFee===""||isNaN(parseFloat(S.initFee))?2400:num(S.initFee);L.admin=(L.init>0||gs.some(g=>num(g.rr)>0))?(pax+C.pilotPN)*R.AdminFee:0;L.sun=(gs.reduce((a,g)=>a+(g.sun==="Yes"?g.pn:0),0)+pact.reduce((a,g)=>a+(g.sun==="Yes"?g.pn:0),0))*R.SunshineFee;
+ L.init=S.initFee===""||isNaN(parseFloat(S.initFee))?2400:num(S.initFee);const admT=i=>i<=0?0:(i<=R.AdminCut1?R.AdminFee:(i<=R.AdminCut2?R.AdminFee2:R.AdminFee3));C.adminAuto=gs.reduce((a,g)=>a+g.pn*admT(num(g.it)+num(g.tr)),0)+pact.reduce((a,g)=>a+g.pn*admT(num(g.it)+num(g.tr)),0);L.admin=(S.adminOvr===undefined||S.adminOvr===""||isNaN(parseFloat(S.adminOvr)))?C.adminAuto:num(S.adminOvr);L.sun=(gs.reduce((a,g)=>a+(g.sun==="Yes"?g.pn:0),0)+pact.reduce((a,g)=>a+(g.sun==="Yes"?g.pn:0),0))*R.SunshineFee;
  const recG=gs.map(g=>({d:`Recruitment of up to ${g.pn} ${g.name}`,v:g.pn*num(g.rr)})),incG=gs.map(g=>({d:`Incentives paid to up to ${g.pn} ${g.name}`,v:g.pn*num(g.it)}));
  if(C.pilotPN>0){recG.push({d:`Pilot: recruitment of up to ${C.pilotPN} participants`,v:C.pilotRec});incG.push({d:`Pilot: incentives paid to up to ${C.pilotPN} participants`,v:C.pilotInc})}
  L.travReimb=gs.reduce((a,g)=>a+g.pn*num(g.tr),0)+C.pilotTrav;L.misc=num(S.misc);L.devShip=num(S.devShip);
  const tc=num(S.travC);C.tripDays=tc>0?calDays+num(S.travSetup)+num(S.travDays)+num(S.travExtra):0;
  L.consTravel=tc>0?tc*(C.tripDays*R.Subsist+Math.max(0,C.tripDays-1)*R.Hotel+R.Flight+num(S.travTime)*dayRate):0;
- const fac=L.facility+L.train,rec=L.init+recG.reduce((a,x)=>a+x.v,0)+L.admin+L.sun,pass=incG.reduce((a,x)=>a+x.v,0)+L.travReimb+L.misc+L.devShip+L.consTravel;
+ const fac=L.facility+L.train,rec=L.init+recG.reduce((a,x)=>a+x.v,0)+L.sun,pass=incG.reduce((a,x)=>a+x.v,0)+L.admin+L.travReimb+L.misc+L.devShip+L.consTravel;
  C.pmPct=(S.pmPct===""||isNaN(parseFloat(S.pmPct))?15:num(S.pmPct))/100;
  C.pmA=Math.max(R.PMMin,Math.round(cons*C.pmPct/400)*400);
  C.pmB=Math.max(R.PMMin,Math.round(num(S.pmHrsWk)*num(S.pmWeeks)*R.PMRate/400)*400);
@@ -589,7 +589,7 @@ function summary(r){
     pgs:(r.C.pgs||[]).filter(g=>g.pn>0&&f("pilot")==="Yes").map(g=>({name:g.name,pn:g.pn,sh:num(g.sh),ppd:g.used,days:g.days,rr:num(g.rr),it:num(g.it),tr:num(g.tr),sun:g.sun})),
     sessDays:r.sessDays,calDays:r.calDays,pax:r.pax,staff:r.staff,teams:r.teams,video:r.video,maxSess:r.maxSess,D:r.D,UG:r.UG,isVS:r.isVS,
     pilotDays:r.C.pilotDays,pilotPN:r.C.pilotPN,tripDays:r.C.tripDays||0,onbStaff:r.C.onbStaff,onbDays:r.C.onbDays,scrLabel:r.C.scrLabel,
-    rates:{Rate:RT.Rate,FacRate:RT.FacRate,RecRate:RT.RecRate,DayHrs:RT.DayHrs,FacilityDay:RT.FacilityDay,TrainRoomDay:RT.TrainRoomDay,AdminFee:RT.AdminFee,SunshineFee:RT.SunshineFee,Subsist:RT.Subsist,Hotel:RT.Hotel,Flight:RT.Flight,DBFee:RT.DBFee,Markup:RT.Markup},
+    rates:{Rate:RT.Rate,FacRate:RT.FacRate,RecRate:RT.RecRate,DayHrs:RT.DayHrs,FacilityDay:RT.FacilityDay,TrainRoomDay:RT.TrainRoomDay,AdminFee:RT.AdminFee,AdminFee2:RT.AdminFee2,AdminFee3:RT.AdminFee3,AdminCut1:RT.AdminCut1,AdminCut2:RT.AdminCut2,SunshineFee:RT.SunshineFee,Subsist:RT.Subsist,Hotel:RT.Hotel,Flight:RT.Flight,DBFee:RT.DBFee,Markup:RT.Markup},
     cons:r.cons,fac:r.fac,rec:r.rec,pass:r.pass,grand:r.grand}}
   L.push("PROPOSAL-DATA: "+btoa(unescape(encodeURIComponent(JSON.stringify(pd)))))}
  return L.join("\n");
