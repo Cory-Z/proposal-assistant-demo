@@ -155,7 +155,7 @@ const num=v=>{const x=parseFloat(v);return isNaN(x)?0:x};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const r1=x=>Math.round(x*10)/10;
 const up250=x=>Math.ceil(x/RT.MarkupRound-1e-9)*RT.MarkupRound;
-const mu=x=>Math.round(x*(1+RT.Markup)/RT.MarkupRound)*RT.MarkupRound;
+const mu=x=>Math.ceil(x*(1+RT.Markup)/RT.MarkupRound-1e-9)*RT.MarkupRound;
 
 function compute(){
  const R=RT,dayRate=R.Rate*R.DayHrs,bh=num(S.breakMin)/60,isVS=S.studyType==="Validation / Summative";
@@ -205,7 +205,7 @@ function compute(){
  L.pilot=pOn?mu(C.pilotDays*staff*dayRate*R.ConductUplift+C.pilotDays*num(S.facHrs)*R.FacRate+num(S.pilotUpdHrs)*R.Rate):0;
  L.conduct=up250(sessDays*staff*dayRate*R.ConductUplift);
  L.cog=S.clientObs==="Yes"?mu(R.CogHrs*R.Rate):0;
- L.facil=up250(sessDays*num(S.facHrs)*R.FacRate);
+ L.facil=mu(sessDays*num(S.facHrs)*R.FacRate);
  L.analysis=R.DBFee+mu(R.AnalysisRatio*video*R.Rate);
  // Report
  // Report: priced by priced participants (groups don't matter), session length, critical tier, RCA tier, template
