@@ -74,20 +74,20 @@ details summary{cursor:pointer;color:var(--purple);font-weight:600}
   <span class="status" id="msg" aria-live="polite"></span>
   <div class="out" id="out"></div>
   <details><summary>How the range is built</summary>
-    <p class="lede" style="font-size:.9rem">Low: solid client screener draft, standard protocol complexity, no prep buffer, 15-minute breaks, facilitator 6 hrs/day, few critical tasks and use errors. High: poor or no screener draft, moderately complex protocol (&#xd7;1.25), 10% prep buffer, 30-minute breaks, facilitator 8 hrs/day, many critical tasks and a standard number of use errors needing root cause analysis. If you enter an "Up to" number for a user group, the low end uses the lower participant count and the high end uses the higher one, so the range also reflects how many participants are needed. Other deliverables run from the small to the large scope tier. Project management is 15% of consulting fees (minimum $4,000). Recruitment and incentive rates by participant type: patients/lay users $120 / $60, nurses/HCPs $200 / $80, physicians/surgeons $400 / $320. Ranges are rounded out to the nearest $800.</p>
+    <p class="lede" style="font-size:.9rem">Low: solid client screener draft, standard protocol complexity, no prep buffer, facilitator 6 hrs/day, few critical tasks and use errors. High: poor or no screener draft, moderately complex protocol (&#xd7;1.25), 10% prep buffer, facilitator 8 hrs/day, many critical tasks and a standard number of use errors needing root cause analysis. If you enter an "Up to" number for a user group, the low end uses the lower participant count and the high end uses the higher one, so the range also reflects how many participants are needed. Other deliverables run from the small to the large scope tier. Project management is 15% of consulting fees (minimum $4,000). Recruitment and incentive rates by participant type: patients/lay users $120 / $60, nurses/HCPs $200 / $80, physicians/surgeons $400 / $320. Ranges are rounded out to the nearest $800.</p>
   </details>
 </section>
 </div>
 
 <script>
 
-const RATES_DEFAULT={Rate:176,DayHrs:8,RecRate:80,FacRate:120,SessWindow:6.5,ConductUplift:1.2,ReviewPct:0.5,CogHrs:2,
+const RATES_DEFAULT={Rate:176,DayHrs:8,RecRate:80,FacRate:120,SessWindow:6,ConductUplift:1.1,PilotUplift:1.2,FacilityConf:1250,FacilityOffice:750,ReviewPct:0.5,CogHrs:2,
  OnbPeople:3,OnbStd:0.5,OnbCx:1,OnbVC:1.7,OnbRound:800,ScrSolidC:1,ScrSolidR:1,ScrPoorC:2,ScrPoorR:2,AgrBase:2,AgrAdd:1,
  ProtoFormBase:4800,ProtoFormAdd:800,ProtoVSBase:6400,ProtoVSAdd:800,ProtoRevFormBase:1600,ProtoRevFormAdd:800,ProtoRevVSBase:2400,ProtoRevVSAdd:800,
  DSCreate:1200,DSReview:600,ModBase:1600,ModPerHr:400,LogHrs:1,DemoHrs:2,HFDays:3,IRBExp:2000,IRBFull:4720,DBFee:1200,AnalysisRatio:2,
  QSDays:2,PMMin:4000,PMRate:176,Markup:0.10,MarkupRound:200,OverRecruit:0.2,PrepAdj:0.9,RepFixed:8000,RepPax:320,RepLen:108,RepCritS:800,RepCritM:2400,RepUES:52,RepUEM:160,RepTmpl:1600,
  FacilityDay:1600,TrainRoomDay:500,AdminFee:20,AdminFee2:40,AdminFee3:80,AdminCut1:400,AdminCut2:2000,SunshineFee:60,Subsist:100,Hotel:200,Flight:480};
-const RATE_LABELS={Rate:"Consultant $/hr",DayHrs:"Hours per day",RecRate:"Recruitment $/hr (assumed)",FacRate:"Facilitator $/hr",SessWindow:"Session hrs per study day",ConductUplift:"Conduct uplift \u00d7",ReviewPct:"Review % of creation (assumed)",CogHrs:"Cognitive bias training hrs (assumed)",
+const RATE_LABELS={Rate:"Consultant $/hr",DayHrs:"Hours per day",RecRate:"Recruitment $/hr (assumed)",FacRate:"Facilitator $/hr",SessWindow:"Session hrs per study day (breaks not counted)",PilotUplift:"Pilot conduct uplift x",FacilityConf:"Conference room $/day",FacilityOffice:"Office $/day",ConductUplift:"Conduct markup \u00d7",ReviewPct:"Review % of creation (assumed)",CogHrs:"Cognitive bias training hrs (assumed)",
  OnbPeople:"Onboarding staff per team",OnbStd:"Onboarding days/person (standard)",OnbCx:"Onboarding days/person (complex)",OnbVC:"Onboarding days/person (very complex)",OnbRound:"Onboarding round-up to $",
  ScrSolidC:"Screener hrs: solid draft, consultant",ScrSolidR:"Screener hrs: solid draft, recruitment",ScrPoorC:"Screener hrs: poor draft, consultant",ScrPoorR:"Screener hrs: poor draft, recruitment",AgrBase:"Agreement hrs: first group",AgrAdd:"Agreement hrs: each extra group",
  ProtoFormBase:"Protocol create ef/lf base",ProtoFormAdd:"\u2026 per extra distinct group",ProtoVSBase:"Protocol create vs base",ProtoVSAdd:"\u2026 per extra distinct group",ProtoRevFormBase:"Protocol review ef/lf base",ProtoRevFormAdd:"\u2026 per extra distinct group",ProtoRevVSBase:"Protocol review vs base",ProtoRevVSAdd:"\u2026 per extra distinct group",
@@ -102,13 +102,13 @@ const TIER_DEFAULT={Crit:[4,8,16],UE:[4,10,20]};
 const TIER_LABELS={Crit:"Critical tasks: extra write-up (hrs)",UE:"Use errors needing root cause analysis (hrs)"};
 const TIERS=["Few","Standard","Many"];
 const RPR_LABELS={Base:"Base setup and structure (hrs)",Group:"Per distinct user group (hrs)",Sess:"Per session, 1-hr session (hrs)",Len:"Session-length uplift per extra hr (fraction)",Tmpl:"First-time client template (hrs)",Round:"Per extra review round (hrs)"};
-const EXAMPLE={studyType:"Later Formative",teams:1,breakMin:15,format:"Individual",comboPPD:"",
+const EXAMPLE={studyType:"Later Formative",teams:1,breakMin:0,format:"Individual",comboPPD:"",
  groups:[{name:"Nurses",n:12,sh:1,distinct:"Yes",rr:200,it:80,tr:80,ppd:""},{name:"Patients",n:10,sh:1.5,distinct:"Yes",rr:120,it:60,tr:40,ppd:""}],
  onbLevel:"Standard",onbManual:"",hf:"No",scr:"Yes",scrDraft:"Solid client draft",scrCx:1,agr:"Yes",irb:"None",
  prepSess:"",protoSt:"Create",protoCx:1,dsSt:"Create",modSt:"Create",logSt:"Create",demoSt:"Create",
  setup:4,takedown:2,clientSetup:"No",clientSetupHrs:0,camera:2,dry:2,dryStaff:2,ship:0,buffer:0,pilot:"No",pilotGroups:null,pilotUpdHrs:0,mods:1,obs:1,clientObs:"No",clientObsN:1,facHrs:8,
  rpCrit:"Standard",rpUE:"Few",rpTmpl:"No",
- train:"No",studySite:"Acme HF facility",initFee:2400,misc:1600,devShip:0,travC:0,travSetup:0,travDays:2,travExtra:0,travTime:1,
+ train:"No",studySite:"Acme HF facility",facRoom:"Full study room",condHrs:8,initFee:2400,misc:1600,devShip:0,travC:0,travSetup:0,travDays:2,travExtra:0,travTime:1,
  pm:"Yes",pmMethod:"% of consulting",pmPct:15,pmHrsWk:4,pmWeeks:16};
 const KEY="cm_calc_v4";
 const pilotFromStudy=()=>S.groups.map(g=>({name:g.name,n:"",sh:g.sh,rr:g.rr,it:g.it,tr:g.tr,sun:g.sun||"No",ppd:""}));
@@ -142,7 +142,7 @@ const up250=x=>Math.ceil(x/RT.MarkupRound-1e-9)*RT.MarkupRound;
 const mu=x=>Math.ceil(x*(1+RT.Markup)/RT.MarkupRound-1e-9)*RT.MarkupRound;
 
 function compute(){
- const R=RT,dayRate=R.Rate*R.DayHrs,bh=num(S.breakMin)/60,isVS=S.studyType==="Validation / Summative";
+ const R=RT,dayRate=R.Rate*R.DayHrs,bh=0,isVS=S.studyType==="Validation / Summative";
  const gs=S.groups.map((g,i)=>({...g,i,net:num(g.n),pn:num(g.n)>0?Math.ceil(num(g.n)*(1+R.OverRecruit)-1e-9):0})).filter(g=>g.pn>0).map(g=>{const auto=Math.max(1,Math.floor((R.SessWindow+bh)/(num(g.sh)+bh)+1e-6));const used=num(g.ppd)>0?num(g.ppd):auto;return {...g,auto,used,days:Math.ceil(g.pn/used)}});
  const netPax=gs.reduce((a,g)=>a+g.net,0);
  const UG=gs.length,D=UG?Math.max(1,gs.filter(g=>g.distinct==="Yes").length):0;
@@ -186,10 +186,10 @@ function compute(){
  const pact=pOn?C.pgs.filter(g=>g.pn>0):[];
  C.pilotPN=pact.reduce((a,g)=>a+g.pn,0);C.pilotDays=pact.reduce((a,g)=>a+g.days,0);
  C.pilotRec=pact.reduce((a,g)=>a+g.pn*num(g.rr),0);C.pilotInc=pact.reduce((a,g)=>a+g.pn*num(g.it),0);C.pilotTrav=pact.reduce((a,g)=>a+g.pn*num(g.tr),0);
- L.pilot=pOn?mu(C.pilotDays*staff*dayRate*R.ConductUplift+C.pilotDays*num(S.facHrs)*R.FacRate+num(S.pilotUpdHrs)*R.Rate):0;
- L.conduct=up250(sessDays*staff*dayRate*R.ConductUplift);
+ L.pilot=pOn?mu(C.pilotDays*staff*dayRate*R.PilotUplift+C.pilotDays*num(S.facHrs)*R.FacRate+num(S.pilotUpdHrs)*R.Rate):0;
+ L.conduct=up250(sessDays*staff*(num(S.condHrs)>0?num(S.condHrs):R.DayHrs)*R.Rate*R.ConductUplift);
  L.cog=S.clientObs==="Yes"?mu(R.CogHrs*R.Rate):0;
- L.facil=mu(sessDays*num(S.facHrs)*R.FacRate);
+ L.facil=up250(sessDays*num(S.facHrs)*R.FacRate);
  L.analysis=R.DBFee+mu(R.AnalysisRatio*video*R.Rate);
  // Report
  // Report: priced by priced participants (groups don't matter), session length, critical tier, RCA tier, template
@@ -201,7 +201,7 @@ function compute(){
  L.report=C.repNew;
  L.qs=isVS?mu(R.QSDays*dayRate):0;L.close=mu((isVS?2:1)*dayRate);
  const cons=L.onb+L.hf+L.scr+L.irb+L.prep+L.pilot+L.conduct+L.cog+L.facil+L.analysis+L.report+L.qs+L.close;
- const atCM=(S.studySite||"Acme HF facility")==="Acme HF facility";L.facility=atCM?(sessDays+C.pilotDays)*R.FacilityDay:0;L.train=atCM&&S.train==="Yes"?(sessDays+C.pilotDays)*R.TrainRoomDay:0;
+ const atCM=(S.studySite||"Acme HF facility")==="Acme HF facility";L.facility=atCM?(sessDays+C.pilotDays)*(S.facRoom==="Conference room"?R.FacilityConf:S.facRoom==="Office"?R.FacilityOffice:R.FacilityDay):0;L.train=atCM&&S.train==="Yes"?(sessDays+C.pilotDays)*R.TrainRoomDay:0;
  L.init=S.initFee===""||isNaN(parseFloat(S.initFee))?2400:num(S.initFee);const admT=i=>i<=0?0:(i<=R.AdminCut1?R.AdminFee:(i<=R.AdminCut2?R.AdminFee2:R.AdminFee3));C.adminAuto=gs.reduce((a,g)=>a+g.pn*admT(num(g.it)+num(g.tr)),0)+pact.reduce((a,g)=>a+g.pn*admT(num(g.it)+num(g.tr)),0);L.admin=(S.adminOvr===undefined||S.adminOvr===""||isNaN(parseFloat(S.adminOvr)))?C.adminAuto:num(S.adminOvr);L.sun=(gs.reduce((a,g)=>a+(g.sun==="Yes"?g.pn:0),0)+pact.reduce((a,g)=>a+(g.sun==="Yes"?g.pn:0),0))*R.SunshineFee;
  const recG=gs.map(g=>({d:`Recruitment of up to ${g.pn} ${g.name}`,v:g.pn*num(g.rr)})),incG=gs.map(g=>({d:`Incentives paid to up to ${g.pn} ${g.name}`,v:g.pn*num(g.it)}));
  if(C.pilotPN>0){recG.push({d:`Pilot: recruitment of up to ${C.pilotPN} participants`,v:C.pilotRec});incG.push({d:`Pilot: incentives paid to up to ${C.pilotPN} participants`,v:C.pilotInc})}
@@ -234,7 +234,7 @@ const curCfg = () => ({study: byId("study").value, site: byId("site").value, rec
 function runCalc(high, c){
   S = structuredClone(EXAMPLE); RT = {...RATES_DEFAULT}; RPR = structuredClone(RPR_DEFAULT); TIER = structuredClone(TIER_DEFAULT);
   const clientRec = c.rec === "Client";
-  Object.assign(S, {studyType: c.study, breakMin: high ? 30 : 15, scrDraft: high ? "Poor or no client draft" : "Solid client draft", protoCx: high ? 1.25 : 1, buffer: high ? 10 : 0,
+  Object.assign(S, {studyType: c.study, breakMin: 0, scrDraft: high ? "Poor or no client draft" : "Solid client draft", protoCx: high ? 1.25 : 1, buffer: high ? 10 : 0,
     facHrs: high ? 8 : 6, rpCrit: high ? "Many" : "Few", rpUE: high ? "Standard" : "Few", irb: c.irb, studySite: c.site, pilot: c.pilot, pilotUpdHrs: 2,
     initFee: clientRec ? 0 : 2400, misc: high ? 1600 : 800, camera: 1, travDays: 0, travTime: 0, pmPct: 15});
   S.groups = c.G.filter(g => +g.n > 0).map(g => { const r = TYPES[g.t] || TYPES["Patients / lay users"]; return {name: g.t, n: nFor(g, high), sh: +g.sh || 1, distinct: "Yes", rr: clientRec ? 0 : r.rr, it: clientRec ? 0 : r.it, tr: clientRec ? 0 : (high ? r.tr : 0), sun: "No", ppd: ""}; });
